@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
   <!-- plugin-badges:end -->
-  <p><strong>简体中文</strong> | <a href="docs/README_ZH_TW.md">繁體中文</a> | <a href="README_EN.md">English</a> | <a href="docs/README_FR.md">Français</a> | <a href="docs/README_JA.md">日本語</a> | <a href="docs/README_KO.md">한국어</a> | <a href="docs/README_DE.md">Deutsch</a> | <a href="docs/README_ES.md">Español</a> | <a href="docs/README_RU.md">Русский</a></p>
+  <p><strong>简体中文</strong> | <a href="docs/README_ZH_TW.md">繁體中文</a> | <a href="README_EN.md">English</a> | <a href="docs/README_FR.md">Français</a> | <a href="docs/README_JA.md">日本語</a> | <a href="docs/README_KO.md">한국어</a> | <a href="docs/README_DE.md">Deutsch</a> | <a href="docs/README_ES.md">Español</a> | <a href="docs/README_RU.md">Русский</a> | <a href="docs/README_VI.md">Tiếng Việt</a> | <a href="docs/README_PT_BR.md">Português (BR)</a></p>
   <p>
     <a href="#界面预览">界面预览</a> |
     <a href="#主要功能">主要功能</a> |
@@ -224,6 +224,86 @@ sh ./install.sh
 
 ## 更新日志
 
+### v2.17.1
+- **输入框额度指示器支持同心双环同时显示 5 小时与周限额（closes #136，吸收 PR #137 思路，感谢 `@CryingCamel`）**：在「统计与增强 -> 额度周期」新增 `5 小时 + 周限额` 选项；采用单个统一按钮与 `17x17` Apple 风格同心双环 SVG（外环为 5 小时限额、内环为周限额，双环与 `94% / 77%` 双数各自独立语义着色，点击打开唯一「账号额度」浮窗，单池模型自动退化为单环，兼容静谧灰、仅图标与窄栏响应式）。
+- **修复开启子智能体统计后嵌套子智能体展开按钮消失的问题并新增悬停完整标题浮窗（closes #132，参考 PR #134，感谢 `@PIGzyj233`）**：保持右侧概览子智能体 32px 单行紧凑布局，为嵌套父节点同行挂载 React 安全展开代理按钮（含 `expand_more` 兜底与实时子数量监听），并为所有子智能体标题挂载复用主题浮窗，鼠标悬停标题向左展示完整标题。
+- **工作时输入框流光与侧栏运行中流光新增无级调速滑条（closes #127）**：在「动效与侧栏」分别为两处流光新增 `0.25x - 2.0x` 连续调速滑条（默认 `1.0x`，步进 `0.05x`，支持配置导入导出与实时平滑调速不重置 WebGL 相位）。
+- **修复应用内更新遇到版本变化陷入重试死循环的问题（closes #124）**：当 12 小时缓存滞后于最新 Release 时，后端在 `update.install` 返回 `VERSION_CHANGED` 并立即刷新 `update-check.json`；「关于」页、右下角提醒浮卡与伴生页自动同步为最新版本，同时在失败态补充「重新检查」按钮。
+- **修复 macOS 一次直启无响应与冷启动自动重启踢掉登录态的问题（closes #126，closes #128，吸收 PR #129，感谢 `@statertly-pixel`）**：
+  - 过滤指向 `Antigravity Helper` 的 `nodePath` 并在升级时自动修复已生成的损坏 `.app` 启动器（#126 / PR #129）；
+  - macOS 冷启动自动重启增加启动宽限期（`missingPortPolls >= 2`），改为先优雅退出主进程并等待整个 `.app/Contents/` 进程树（含 `Contents/Frameworks/` Helper 与 `language_server`）完全退出后再单实例拉起（移除 `-n` 并清理 `cleanGuiEnv` 残留变量）。
+- **磁盘持久化增量 DB 事件缓存与大档案看板性能大幅优化（吸收并加固 PR #122，感谢 `@lnb-git`）**：在 `plugin_data/agy-powertools/db-events-cache.json` 持久化按 `.db/-wal` 指纹索引的增量事件缓存，避免 `dashboard` 与 `quota.observe` 每次强制全量重扫；加固缓存文件名校验、反序列化事件字段校验与标准化以及 `force: true` 立即落盘。
+- **新增巴西葡萄牙语（`pt-BR`）支持，扩展至 11 种界面语言（吸收并补齐 PR #123，感谢 `@weesrnp`）**：补齐全部 `v2.17.1` 724 条 `uiEntries` 100% 键位对齐、接入 `lib/translator.mjs` 葡语翻译与跳翻检测、重建含 `ptBR` 的日历组件、新增 [docs/README_PT_BR.md](docs/README_PT_BR.md) 并更新全部 11 份 README 顶部语言切换栏。
+
+### v2.17.0
+- **新增设置页第 6 分组「高级功能」（实验性 AI 能力默认全部关闭，零字节按需懒加载）**：
+  - **思维过程翻译（Beta）**：默认内置免登录 **Google 翻译**（`translateHtml` + `gtx` + 微软 Edge 三级回退，复用插件独立代理通道，无需配置即可开箱使用），也可切换为自定义 AI 模型流式翻译；严格限定仅作用于思考过程折叠块，自动占位保护代码块、行内代码、URL 与标识符；支持仅显示译文 / 双语对照、自动视口懒加载 / 手动点击、单块左对齐「原文 / 译文」即时切换、流式完成后自动合并整块缓存实现二次点开零重加载，以及关闭开关自动清除本地 `0600` 7 天缓存。
+  - **输入框意图预测（Beta）**：回复完成且主输入框为空时自动按需生成下一步续写建议，切到历史空闲对话仅在主动点击或键盘 `Tab` 聚焦空输入框时按需触发（侧栏翻看历史零消耗）；生成等待超过 `160ms` 会在行内轮询柔和呼吸的 10 语种俏皮提示，就绪后直接以浅灰字与极简 `Tab` 标替换原生占位符（按 `Tab` 仅填入绝不自动发送，删回空输入框立刻从内存恢复本轮建议，打字/粘贴/中文输入法/按 `Esc` 立即取消并中止在途请求，零磁盘持久化）。
+  - **多协议「自定义供应商」与统一「模型分配」**：升级底层代理通道 [proxy.mjs](lib/proxy.mjs) 支持 POST/JSON/SSE 流式传输；支持独立管理多个自定义供应商（存于独立 `0600` 本地文件 `ai-providers.json`，不随配置导出导入），弹窗复用价格页同款分段控件切换 **OpenAI 兼容**、**OpenAI Responses**、**Anthropic 兼容**、**Gemini 兼容** 四大协议，内置 API 密钥明文/密文切换眼睛按钮、一键拉取并搜索勾选模型与连通性测试，并在下方统一为默认模型、思考翻译和意图预测分配模型。
+- **输入框底栏指标静谧化与 MD3 波浪进度条账号额度浮窗（closes #115，closes #116）**：
+  - 「统计与增强」新增 **底栏指标样式**（`语义彩色` / `静谧灰`）与 **仅显示图标**（隐藏内联数字，类似 Codex 极简底栏，点击展开完整明细），同步覆盖主输入框与子智能体输入框；「输入框额度光环」新增 **静谧单色** 配色选项。
+  - 新增可选 **输入框额度指示器**（默认关闭）及独立 **额度周期** 选择（`自动（较低项）` / `5 小时限额` / `周限额`），追踪当前模型所属额度池；点击展开全新重构的 `268px` 紧凑「账号额度」浮窗，采用 **Material 3 Expressive 波浪进度条**（正弦波浪活跃轨、4px 断口、直线底轨与终点圆点）与清晰的分组字号层级。
+- **窄窗口固定右侧概览面板（closes #114）**：在更名后的 **「动效与侧栏」** 分组新增「窄窗口固定概览面板」（默认关闭），并在概览标题栏内置原生风格单色图钉按钮（未固定描边、固定后纯色实心无底框）；开启后在窄窗口下自动保持右侧概览侧停不收起，同时尊重手动折叠。
+- **设置与快捷浮窗体验统一打磨**：
+  - 右上角「标题栏快捷概览」与管理页支持持久化记忆上次访问的页签与设置子分组，关闭重开或切换会话后直接回到上次位置；
+  - 设置页第二分组更名为 **「动效与侧栏」**，并将翻译引擎/显示/触发方式、底栏指标样式、光环配色与侧栏流光样式等选项按钮统一收敛为齐整的下拉选择器；
+  - 全部新功能与 10 条加载提示完整同步 10 种界面语言，并补齐繁中词表与全量自动化测试。
+
+### v2.16.14
+- **紧急修复 Windows 切号报 `process-list-unavailable` 跳过凭据恢复的回归问题（closes #120）**：重构 [relaunch-worker.mjs](scripts/relaunch-worker.mjs) 的 `listWindowsCredentialWriters()`，不再调用容易在桌面多进程环境下超时的无镜像 `tasklist /FI USERNAME` 扫描；改为先执行快速全量 `tasklist /FO CSV /NH` 并放行非目标 `PID 0`（`System Idle Process`），仅在存在残留凭据写进程时按具体 `IMAGENAME + USERNAME` 窄查询并兼容中文/英文无匹配提示。
+- **修复 WSL2 模式下代理重启失败与状态失配循环（closes #113）**：WSL2 重启始终将 `relaunch-worker.mjs` 复制至 Windows `%TEMP%` 并切换工作目录，彻底避免 9P UNC 路径卡死超过 ACK 超时；补齐重启参数 `--wsl-distro=<distro>` 透传与白名单校验；在 [relaunch-worker.mjs](scripts/relaunch-worker.mjs) 针对 WSL2 任务通过 `WSLENV` `/u` 单向透传代理环境变量、`AGY_POWERTOOLS_PROXY_SPEC` 与 `GODEBUG`，关闭代理时自动清理。
+- **SSH 远端优先探测支持 `node:sqlite` 的 Node 22.5+ 运行时（吸收 PR #117，感谢 `@dubhe`）**：在 [ssh-remote.mjs](lib/ssh-remote.mjs) 中按版本管理器（`nvm`、`fnm`、`mise`、`asdf`、`volta`）与 `~/.antigravity-hub-server/bin/agy-node` 探测支持 `node:sqlite` 的最高版本 Node，并加固版本号目录锚定匹配与 `set -e` 兼容性。
+
+### v2.16.13
+- **人民币计价改用后台静默实时汇率（离线兜底 `6.7`，界面零额外配置）**：在 [pricing.mjs](lib/pricing.mjs) 新增 `createExchangeRateStore`，选择人民币显示时后台经 `createProxyFetcher()` 自动拉取免费公开实时汇率（主源 `open.er-api.com`、备源 `api.frankfurter.app`，24 小时本地缓存，离线或异常静默兜底 `6.7`），并移除设置页与价格页的手动汇率输入框和参考汇率提示。
+- **修复 Antigravity 2.35.2 回复底部操作栏未挂载「每轮底栏统计」与「... 回答分支」按钮（closes #111）**：新增单一职责的 `findResponseActionRow()`，支持在单轮容器内向外回溯并剥离单按钮 tooltip 包装层，按属性、图标字形、tooltip 关联节点与 React fiber 分层兜底识别，同时恢复 `responseDoneCache` 缓存命中。
+- **修复标题栏快捷概览浮窗在窗口缩窄时过早按 `64vw` 收缩的问题（closes #110，吸收 PR #109，感谢 `@qimengdunjia`）**：将 `.pt-qp-pop` 宽度改为基于触发器可用左侧空间的动态 `--pt-qp-max-w`，在 `960px–1468px` 窗口下充分利用左侧富余空间保持宽屏双栏布局，并在关闭、禁用或卸载时清理属性。
+- **新增越南语（`vi`）本地化与 `docs/README_VI.md`（吸收 PR #112，感谢 `@nhattuan612`）**：扩展至 10 种显示语言，补齐 `v2.16.12`+ 全量 623 条 `uiEntries` 对齐、修复 `Worked for` / `Đã xử lý` 匹配一致性，并在全部 10 份 README 顶部接入 `Tiếng Việt` 语言切换入口。
+
+### v2.16.12
+- **全新分层设置界面与实时跨组搜索**：将设置页重构为 5 个顶部分段分类（常规与外观、流光与侧栏、统计与增强、账号与网络、系统与维护）并配备右侧实时跨组搜索框；将 4 项从属开关（四圆点隐藏、光环周期、点击用时展开工具、拖入置顶）收进对应父开关抽屉，移除 3 个在页面内可直接切换的重复偏好行，将导出/导入/恢复默认整合为单行并精简文案，「关于」与更新卡片常驻底部。
+- **侧栏运行中会话流光新增「内发光脉冲」与「外光晕脉冲」动效**：采用 1px 极细彩边与 3 团互质周期异步呼吸漂移光斑、多彩配色板连续色相流动以及紧凑防裁切外光晕，统一预览框尺寸消除切换跳动，完整适配九种语言与浅深色主题，保留「底部扫光」默认样式。
+- **新增 macOS 一次直启混合方案（closes #87，closes #101，吸收 PR #105，感谢 `@puyialeng233-spec`）**：新增共用实时配置直启引擎 [launch-macos.mjs](scripts/launch-macos.mjs) 与设置页仅限 macOS 显示的「创建启动图标 / 在 Finder 中显示 / 删除启动图标 / 复制直启命令」，按需在 `~/Applications` 生成 `LSUIElement` 轻量化 `Antigravity (Powertools).app`（自动同步原版 `.icns` 图标与 `lsregister -f/-u` 缓存刷新，卸载零残留）。
+- **新增 Token 计数单位、极简人民币计价与小时级时长进位**：
+  - 「统计与增强」新增 **Token 计数单位**（国际通用 `K / M / B` 现已对超过 10 亿进位为 `B`，可选中文计数 `万 / 亿` 与繁中 `萬 / 億`）；
+  - 新增 **费用显示币种**（美元 `$` / 人民币 `¥`，零外部网络依赖、内置参考汇率 `7.2` 并支持在抽屉内手动自定义汇率，全域联动概览、请求表、价格页、会话统计与每轮底栏）；
+  - 会话统计与子智能体用时满 1 小时自动进位为「小时 / 分 / 秒」（如 `21小时53分18秒` / `21h 53m 18s`），任务进度钟表满 60 分钟同步进位为 `h:mm:ss`。
+- **界面细节与交互优化**：修复点击上下文圆环时因自动聚焦导致首个子代理浮窗误弹的问题，并将子代理浮窗收窄至仅悬停子代理名字触发；移除右侧「任务进度」圆环与标题的多余浮窗；移除会话统计中无用的「缓存观察」行；修复流光「停止预览」按钮图标显示为 `stop` 文本的问题。
+- **后端稳定性与安全边界加固（选择性吸收 PR #102 / PR #103 / PR #105 / PR #106，感谢 `@puyialeng233-spec`）**：
+  - 在 `sidecar.json` 与更新器显式写入 `NODE_USE_ENV_PROXY: "0"` 隔离宿主环境变量干扰；
+  - Windows 重启器支持 `language_server_windows_*.exe` / `agy.exe` 识别与 `tasklist` 异常 fail-closed，保留自定义 `ANTIGRAVITY_USER_DATA_DIR`，凭据邮箱空值 fail-closed 并升级 Win32 JSON 解析为 `.NET JavaScriptSerializer`，补齐多账号额度归因保护与切号锁；
+  - 伴生页更新状态机新增 `submitting` 阶段、单调 `requestId` 与 `lastUpdateActionAt` 消除轮询竞态；
+  - [lifecycle.mjs](lib/lifecycle.mjs) 与 [update-manager.mjs](lib/update-manager.mjs) 补全 `realpathSync.native` 根路径 TOCTOU 钉死与全路径 `assertOwnedPath` 校验。
+
+<details>
+<summary>查看历史版本（v2.13.7 - v2.16.11）</summary>
+
+### v2.16.11
+- **修复 SOCKS5 代理下伴生进程崩溃与重启稳定性（#93，#64）**：移除会令 Node `fetch` 在 SOCKS5 环境下异常的 `NODE_USE_ENV_PROXY`，[pricing.mjs](lib/pricing.mjs) 统一走 `createProxyFetcher()`；Windows 重启 ACK 等待延长至 6 秒并在失败时清理 `lastRelaunchAt`，支持外部代理配置变更自动重启，快捷方式修补改为非阻塞执行，且 4 秒调试端口轮询不再误清 24 小时重启熔断状态。
+- **根治多账号切换后串号/账号错位与 macOS 凭据前缀兼容（#97，#95）**：新增 `refreshHash` 去重与碰撞保护，切号重启仅在当前用户作用域内结束残留 `language_server.exe` 并在退出后动态回填目标凭据与清理 `credential-user-scope`（遇提权进程或临时异常绝不令客户端停在关闭态），补充 `fromLsAddress` 校验与 `switchMismatch` 自愈提示；JS 与 Win32 C# 侧统一解包 macOS `go-keyring-base64:` 前缀。
+- **修复 Windows `.gemini` 联接点更新失败与伴生页更新状态卡死（#96，#100）**：[lifecycle.mjs](lib/lifecycle.mjs) 仅放行 `.gemini` 根目录 NTFS Junction/符号链接并保留子路径安全检查、补充跨卷 `EXDEV` 回退，在“关于”页透出安装报错详情；修复伴生页在更新状态从 `installing` 回到 `idle` 后停留在“正在安装并启动新版本…”的问题。
+- **修复自定义字重下部分标题变细与字宽漂移**：在 [native-ui.js](lib/native-ui.js) 建立单调递增字重阶梯 `--agy-fw-*` 同步覆写宿主 Tailwind `--font-weight-*` 与 `body` 的 `font-variation-settings: normal`，并将面板与侧栏监控样式硬编码字重统一接入 `--agy-fw-*`（关闭自定义字重时保持原默认零变化）。
+- **修复 Node 24 Windows 下扫描二进制 `.lnk` 快捷方式导致的堆损坏崩溃**：将 [launcher.mjs](lib/launcher.mjs) 的 `.lnk` 预检由 `utf16le.toLowerCase()` 改为零分配纯字节扫描（兼容 ASCII 与奇偶偏移 UTF-16LE）。
+- **放宽 `custom-i18n.json` 词条长度上限并吸收三项社区贡献（#94，吸收 PR #98 / PR #86 / PR #83，感谢 `@mutezebra`、`@Nazumeki`、`@Hi-Jiajun`）**：
+  - 将自定义词典单条文本上限由 400 字符提升至 2000 字符（#94）。
+  - 支持将 `file://` 链接末尾 `:line[:col]` 透传至客户端编辑器与 SSH 远端，并处理路径含 `#`、POSIX 真实 `:数字` 文件名与 `:0` 边界（PR #98）。
+  - 设置页统一为 12px 贴边布局并去除重复分割线，侧栏运行态与设置预览升级为 6 色对称流光并调优浅色模式羽化，同时实时同步 `quota` 配色（PR #86）。
+  - 精选吸收 400 条九语种静态 UI 词条并新增 `controlOnlyLabels` 标题保护，修正繁中词表；Overview 面板原生 `title` 升级为作用域感知的自定义主题浮窗（PR #83）。
+
+### v2.16.10
+- **修复独立代理下 HTTPS 隧道被跳过导致检查更新失败（PR #92，closes #90，感谢 `@qimengdunjia`）**：将 [proxy.mjs](lib/proxy.mjs) 中 `httpsGetThroughProxy` 由 `agent: false` 改为复用绑定 `tlsSocket` 的独立 `https.Agent({ keepAlive: false })`，同步保持响应体流式读取期间的 `AbortSignal` 中止有效与非 HTTPS 跳转防回退，并将 `update.check`、`update.autoCheck`、`update.install` 的前端 RPC 超时对齐至 18 秒。
+- **修复长任务每次工具调用重绘输入框底栏引发的 Windows IME 悬浮窗闪烁（#89）**：将 `composerRingSig` 精简为仅跟踪底栏按钮可见字段（按开关条件门控），同时让展开的上下文窗口与会话统计浮窗直接读取实时状态，既消除无谓重绘又保持弹窗数据实时刷新。
+- **新增个人配置导入与导出功能（#88）**：在「设置」页底部新增「导出配置 / 导入配置」（`agy-powertools-settings.json`），仅导出白名单偏好并自动剥离代理 URL 账密（绝不导出多账号凭据、Token 或本地缓存），保留 `enabled` / `multiAccount` / `autoSwitchAccount` 本机状态；导入时支持向前兼容未知字段、跨系统缺失字体非致命回退默认，并完整适配九种语言错误提示与并发语言包热拉取。
+
+### v2.16.9
+- **重构 Windows 重启器为静态纯 Node.js 脚本，消除企业杀软/EDR 高危误报特征**：
+  - 新增随包下发、受 SHA-256 校验的静态 `scripts/relaunch-worker.mjs` 与明面可见的 `scripts/relaunch-antigravity.cmd`，彻底移除重启链路中的 PowerShell、动态 `.ps1` / `.lnk` 投放、`WScript.Shell`、`-WindowStyle Hidden`、`-ExecutionPolicy Bypass`、嵌套 PowerShell、WMI 与脚本自删行为，并对任务 JSON 实施严格目标文件名、60 秒时效、参数/环境变量白名单与路径穿越校验；关闭旧进程改用单次批量 `taskkill.exe` 温和关闭加 Node 内置 `process.kill` 兜底，拉起新实例经 libuv `detached + stdio: 'ignore'` 彻底隔离 Windows Terminal ConPTY。
+  - 快捷方式修补新增纯 Node `.lnk` 字节预检，已修补或无关快捷方式零次调用 PowerShell，并清理全仓库 `-Command` 调用上无效的 `-ExecutionPolicy Bypass` 与冗余 `-WindowStyle Hidden`。
+  - 补齐真实 ACK 就绪校验与杀软拦截优雅降级：若 2.5 秒内未收到重启器就绪 ACK，自动熔断冷启动重启、立即释放前端 `switchingInProgress` 状态并提示手动重启与可复制启动命令，修复伴生页 3 秒轮询抹掉错误提示的问题。
+- **修复模型与会话峰值速度（`peakTps`）被缓冲尾包虚高的问题**：
+  - 对「`streamingMs < 1500ms` 且流式占比 `< 6%` 且输出 `>= 500` Token」的大工具调用缓冲尾包自动回退整包速度口径（兼容既有 90 天历史归档无缝修正，无需清缓存）。
+  - 概览模型表与会话/子智能体统计统一改用 `robustPeakTps`：优先在持续流请求（`>= 3s` 且 `>= 100` Token）中统计并通过 Tukey 上篱笆过滤孤立局部缓冲毛刺，同时保留真实高速 Flash 流与混合模型 Orchestrator 的按模型分组统计。
+
 ### v2.16.8
 - **输入框拖入超过 20 MB 大文件自动转为原生文件引用（#46）**：保留 Antigravity 原生 20 MB 附件限制不变；仅在拖入超过 20 MB 的本地文件时拦截（不读取文件内容），将绝对路径通过原生 Lexical Mention 管道直接插入为可点击的文件引用标签（支持 Windows 盘符、UNC/NAS、POSIX、空格、`#` 与中文路径）；普通文件原样透传，混合拖拽时普通文件继续正常附加、超限文件转为引用，自动隔离侧边栏拖拽与 SSH 远端窗口。
 - **侧边栏显示菜单翻译作用域保护（吸收 PR #82，感谢 `@statertly-pixel`）**：将 `Project`、`Sort Conversations`、`Sort Projects`、`Auto Pin`、`Archived Only`、`Subtitles`、`Decorations` 等 7 个菜单词条在全部九种语言下均限定为仅在菜单/选项上下文内生效（同时覆盖文本节点与 `title`/`placeholder` 属性），避免恰好重名的会话或项目标题被误翻。
@@ -359,6 +439,8 @@ sh ./install.sh
 - 多设备混用周限额估算改为增量快照校准，剔除无本机请求的跨设备消耗（#19）。
 - 移除 Windows 隐藏 PowerShell 任务栏闪烁调用，消除杀软误报，同时停用遗留 `hooks.json` 钩子（#20）。
 - 补全侧栏项目右键菜单、权限审批弹窗以及 `Thought for Xs`、`Step X of Y` 等高频翻译。
+
+</details>
 
 <details>
 <summary>查看早期版本（v2.10.0 - v2.13.6）</summary>
