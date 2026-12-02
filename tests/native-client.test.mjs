@@ -14,6 +14,69 @@ test('execution snapshot reads native lifecycle only for the requested conversat
   snapshot={...snapshot,turns:[]};assert.equal(context.__agyNativeAdapter.executionState('current'),null);
 });
 
+test('SSH reconnect continues after explicit failures and requests manual reconnect when exhausted', async () => {
+  const calls = [];
+  const sshRemote = {
+    reconnect() { calls.push('reconnect'); return false; },
+    restart() { calls.push('restart'); return { ok: false }; },
+    connect() { calls.push('connect'); return { ok: false }; }
+  };
+  const context = vm.createContext({ sshRemote, document: { querySelector: () => null } });
+  vm.runInContext(readFileSync(new URL('../lib/native-client.js', import.meta.url), 'utf8'), context);
+  const adapter = context.__agyNativeAdapter;
+  assert.equal((await adapter.reconnectSshWindow('dev')).manualReconnectRequired, true);
+  assert.deepEqual(calls, ['reconnect', 'restart', 'connect']);
+  sshRemote.restart = () => ({ ok: true });
+  assert.equal((await adapter.reconnectSshWindow('dev')).method, 'sshRemote.restart');
+});
+
+test('SSH reconnect fallback chain covers reload, getState host connect, allowHostConnect false, and location.reload', async () => {
+  const calls = [];
+  let reloaded = 0;
+  let headOk = true;
+  const sshRemote = {
+    reconnect() { calls.push('reconnect'); throw new Error('boom'); },
+    restart() { calls.push('restart'); return false; },
+    reload() { calls.push('reload'); return { ok: true }; },
+    async getState() { calls.push('getState'); return { currentHost: '  state-host  ' }; },
+    connect(host) { calls.push(`connect:${host}`); return { ok: true }; }
+  };
+  const context = vm.createContext({
+    sshRemote,
+    setTimeout: fn => fn(),
+    fetch: async (url, init) => {
+      calls.push(`fetch:${init?.method}:${url}:${init?.cache}`);
+      return { ok: headOk };
+    },
+    location: { reload() { reloaded += 1; } },
+    document: { querySelector: () => null }
+  });
+  vm.runInContext(readFileSync(new URL('../lib/native-client.js', import.meta.url), 'utf8'), context);
+  const adapter = context.__agyNativeAdapter;
+
+  // 1. Falls through thrown reconnect & false restart to sshRemote.reload
+  assert.deepEqual(JSON.parse(JSON.stringify(await adapter.reconnectSshWindow('dev'))), { reconnected: true, method: 'sshRemote.reload' });
+  assert.deepEqual(calls, ['reconnect', 'restart', 'reload']);
+
+  // 2. Falls through reload failure to sshRemote.connect using getState().currentHost when hostHint is blank
+  calls.length = 0;
+  sshRemote.reload = () => { calls.push('reload'); return { ok: false }; };
+  assert.deepEqual(JSON.parse(JSON.stringify(await adapter.reconnectSshWindow(''))), { reconnected: true, method: 'sshRemote.connect' });
+  assert.deepEqual(calls, ['reconnect', 'restart', 'reload', 'getState', 'connect:state-host']);
+
+  // 3. allowHostConnect: false skips sshRemote.connect and falls back to HEAD /main.js + location.reload()
+  calls.length = 0;
+  assert.deepEqual(JSON.parse(JSON.stringify(await adapter.reconnectSshWindow('dev', { allowHostConnect: false }))), { reconnected: true, method: 'location.reload' });
+  assert.equal(reloaded, 1);
+  assert.deepEqual(calls, ['reconnect', 'restart', 'reload', 'fetch:HEAD:/main.js:no-store']);
+
+  // 4. Failed HEAD /main.js does not reload and returns manualReconnectRequired: true
+  calls.length = 0;
+  headOk = false;
+  assert.deepEqual(JSON.parse(JSON.stringify(await adapter.reconnectSshWindow('dev', { allowHostConnect: false }))), { reconnected: false, manualReconnectRequired: true });
+  assert.equal(reloaded, 1);
+});
+
 test('executionState surfaces SYSTEM_MESSAGE wakeup origin, notFullyIdle, and active subagents',()=>{
   const summaries={
     main:{notFullyIdle:true},
@@ -1368,6 +1431,125 @@ test('runtime option setters survive early boot before conversation service moun
     Array.from(sentPayloads[0].cascadeConfig.plannerConfig.promptSectionCustomizationConfig.appendPromptSections, p => p.title),
     ['powertools_stage_updates', 'powertools_efficient_io']
   );
+
+  adapter.dispose();
+});
+
+test('Issue #289: executionState tags /btw side questions separately from real subagents while preserving runningConversationIds and runningConversations (#252/#272)', () => {
+  const source = readFileSync(new URL('../lib/native-client.js', import.meta.url), 'utf8');
+  const summaries = {
+    main: { status: 1, summary: 'Main chat', notFullyIdle: true, lastModifiedTime: { seconds: 100 } }
+  };
+  const reduxStore = { getState: () => ({ trajectorySummaries: { summaries } }), dispatch() {} };
+  const storeFiber = { tag: 10, type: {}, memoizedProps: { value: { store: reduxStore } }, return: null };
+  let mainSnap = {
+    conversationId: 'main',
+    status: 1,
+    turns: [{ startStepIndex: 0 }],
+    executorMetadata: { terminationReason: 4 }
+  };
+  const mainInput = {
+    '__reactFiber$main': {
+      tag: 10,
+      type: {},
+      memoizedProps: { value: { cascadeContext: { state: { agentStateProvider: { getState: () => mainSnap } } } } },
+      return: storeFiber
+    }
+  };
+  let sqSnap = { conversationId: 'sq-dom', status: 2, turns: [{ startStepIndex: 0 }] };
+  const sqProvider = { getState: () => sqSnap };
+  const sqDomInput = {
+    closest: sel => sel === '[data-testid="side-question-tab-conversation"]' ? {} : null,
+    '__reactFiber$sq': {
+      tag: 0,
+      memoizedProps: { conversationId: 'sq-dom', parentConversationId: 'main' },
+      return: {
+        tag: 10,
+        type: {},
+        memoizedProps: { value: { agentStateProvider: sqProvider } },
+        return: storeFiber
+      }
+    }
+  };
+  const anonSqInput = {
+    closest: sel => sel === '[data-testid="side-question-tab-conversation"]' ? {} : null,
+    '__reactFiber$anonSq': {
+      tag: 0,
+      memoizedProps: { parentCascadeId: 'main', isRunning: true },
+      return: storeFiber
+    }
+  };
+  let mountedInputs = [mainInput, sqDomInput];
+  const context = vm.createContext({
+    location: { pathname: '/c/main' },
+    document: {
+      querySelector: () => mainInput,
+      querySelectorAll: sel => (sel.includes('Message input') || sel.includes('agent-input-box')) ? mountedInputs : []
+    }
+  });
+  vm.runInContext(source, context);
+  const adapter = context.__agyNativeAdapter;
+
+  // 1. Mounted DOM /btw side question only (even with main summary notFullyIdle: true)
+  let exec = JSON.parse(JSON.stringify(adapter.executionState('main')));
+  assert.equal(exec.status, 1);
+  assert.equal(exec.notFullyIdle, true);
+  assert.equal(exec.hasOnlySideQuestions, true);
+  assert.deepEqual(exec.activeSubagents, [{ title: 'Side question', status: 'running', isSideQuestion: true }]);
+  assert.deepEqual([...adapter.runningConversationIds()].sort(), ['main', 'sq-dom']);
+  let running = JSON.parse(JSON.stringify(adapter.runningConversations()));
+  assert.deepEqual(running.map(item => [item.id, item.status, item.activeSubagents]), [['main', 'running', 1]]);
+
+  // 2. Detached background /btw side question (DOM input unmounted) still stays tagged & tracked (#252/#272)
+  mountedInputs = [mainInput];
+  exec = JSON.parse(JSON.stringify(adapter.executionState('main')));
+  assert.equal(exec.hasOnlySideQuestions, true);
+  assert.deepEqual(exec.activeSubagents, [{ title: 'Side question', status: 'running', isSideQuestion: true }]);
+  assert.deepEqual([...adapter.runningConversationIds()].sort(), ['main', 'sq-dom']);
+
+  // 3. Real subagent running alongside /btw clears hasOnlySideQuestions and leaves real subagent untagged
+  summaries['sub-real'] = {
+    parentConversationId: 'main',
+    nestingDepth: 1,
+    status: 2,
+    trajectoryMetadata: { subagentSpec: { role: 'Codebase Researcher' } }
+  };
+  exec = JSON.parse(JSON.stringify(adapter.executionState('main')));
+  assert.equal(exec.hasOnlySideQuestions, undefined);
+  assert.deepEqual(exec.activeSubagents, [
+    { title: 'Side question', status: 'running', isSideQuestion: true },
+    { title: 'Codebase Researcher', status: 'running' }
+  ]);
+  assert.deepEqual([...adapter.runningConversationIds()].sort(), ['main', 'sq-dom', 'sub-real']);
+
+  // 4. Side question finishes, real subagent remains active -> clean activeSubagents without side-question flags
+  sqSnap = { conversationId: 'sq-dom', status: 1, turns: [{ startStepIndex: 0 }] };
+  exec = JSON.parse(JSON.stringify(adapter.executionState('main')));
+  assert.equal(exec.hasOnlySideQuestions, undefined);
+  assert.deepEqual(exec.activeSubagents, [{ title: 'Codebase Researcher', status: 'running' }]);
+  assert.deepEqual([...adapter.runningConversationIds()].sort(), ['main', 'sub-real']);
+
+  // 5. Redux-only /btw side question (trajectoryType=22 + baseTrajectoryIdentifier, no DOM composer)
+  delete summaries['sub-real'];
+  summaries['sq-redux'] = {
+    trajectoryType: 22,
+    baseTrajectoryIdentifier: { identifier: { case: 'cascadeId', value: 'main' } },
+    status: 2,
+    summary: 'Quick question'
+  };
+  exec = JSON.parse(JSON.stringify(adapter.executionState('main')));
+  assert.equal(exec.hasOnlySideQuestions, true);
+  assert.deepEqual(exec.activeSubagents, [{ title: 'Quick question', status: 'running', isSideQuestion: true }]);
+  assert.equal(adapter.subagents('main').find(s => s.id === 'sq-redux')?.isSideQuestion, true);
+  assert.deepEqual([...adapter.runningConversationIds()].sort(), ['main', 'sq-redux']);
+
+  // 6. Anonymous DOM /btw side question (no cascadeId yet) still sets hasOnlySideQuestions while tracking main
+  delete summaries['sq-redux'];
+  mountedInputs = [mainInput, anonSqInput];
+  exec = JSON.parse(JSON.stringify(adapter.executionState('main')));
+  assert.equal(exec.hasOnlySideQuestions, true);
+  assert.equal(exec.activeSubagents, undefined);
+  assert.deepEqual([...adapter.runningConversationIds()].sort(), ['main']);
 
   adapter.dispose();
 });
