@@ -224,6 +224,45 @@ Cada ajuste se aplica al instante en **Powertools -> Configuración** y se guard
 
 ## Registro de cambios
 
+### v2.19.15
+
+**Compatibilidad urgente y correcciones**
+- `compat` Adaptado al contenedor horizontal `group/plugin-row` de Antigravity v2.38.0 para apilar verticalmente Powertools y el grupo En curso (#338, #341, #360, PR #340 / #355).
+- `sidecar` Botón para reactivar Powertools añadido en la tarjeta de pausa para evitar bloqueos tras reiniciar (#351).
+- `accounts` `Marshal.Copy` movido dentro del helper C# `AgyWinCred` para corregir fallos silenciosos al añadir cuentas en Windows (#369).
+- `lifecycle` Se detienen los sidecars antiguos reiniciados durante la instalación y se congela `bootBundle` al iniciar.
+- `composer` La predicción de intención cede el paso y `Tab` cuando hay sugerencias nativas o menús `@` visibles (#366).
+- `editor` Edición en línea bloqueada durante turnos activos o en espera de aprobación y recuperación del cuadro de entrada reforzada (#326).
+- `subagents` Lectura final acotada (512 KiB) de `transcript_full.jsonl` cuando `transcript.jsonl` trunca llamadas a herramientas (#325).
+- `ui` Corregido el encogimiento horizontal SVG del halo (PR #330) y el brillo superior en burbujas tintadas (PR #328); columna de hora ampliada a 164px (PR #347).
+- `updater` Se toleran metadatos de GitLens durante las actualizaciones internas (PR #339).
+- `i18n` Saludo inicial y 4 sugerencias localizados en los 13 idiomas conservando el nombre de usuario en zh-TW (PR #333).
+
+### v2.19.14
+
+**Correcciones y mejoras**
+- `updates` Iniciar el proceso de actualización en caliente de Windows desde el Explorador para salir del Job Object del proceso anfitrión, confirmar que está listo y revertir de forma automática y atómica las instalaciones interrumpidas (#319).
+- `accounts` Ejecutar de forma asíncrona y sin bloqueos las comprobaciones y las inspecciones por lotes del almacén de credenciales de Windows (PR #318).
+- `database` Usar la misma marca de caché de SQLite para archivos WAL vacíos y ausentes (PR #310).
+- `ssh-remote` Omitir el procesamiento de caché si un sondeo incremental devuelve `unchanged` y habilitar la compresión en conexiones SSH persistentes (#324).
+- `external-agent` Aplicar el límite de permisos a los subagentes externos locales de Codex y exigir la activación explícita de `full-access` (PR #311).
+- `external-agent` Mostrar los subagentes externos sin atribución en el grupo «Sin atribuir» cuando se ejecutan varias conversaciones en paralelo (#312).
+- `ui` Mostrar opcionalmente en la vista general la cuota restante de Codex local para 5 horas y para la semana, desactivada de forma predeterminada (#316).
+- `ui` Usar el tamaño de fuente nativo en el grupo de seguimiento de la barra lateral (#321), permitir conservar elementos leídos hasta retirarlos manualmente (#317) y mostrar las preguntas aparte de `/btw` en filas secundarias con sangría (#315).
+- `accounts` Montar los diálogos de riesgo, adición y cambio de cuenta en `document.body` para evitar que el panel emergente los recorte (#320).
+- `ui` Traducir «Abrir en» y «Navegador integrado (predeterminado)» en el menú contextual de enlaces seguros (#309).
+
+### v2.19.13
+
+**Correcciones y mejoras**
+- `accounts` Verificar la cuenta activa y la cuota por ventana, permitir volver a aplicar credenciales y aplazar el cambio de cuenta en macOS hasta cerrar la aplicación (PR #300, @yulong-ge).
+- `sidebar` Acciones nativas de conversación en el menú contextual del grupo de seguimiento de la barra lateral (PR #302, @openai0229).
+- `translation` Priorizar `annotations.title` al traducir títulos, omitir conversaciones fijadas y ampliar el presupuesto de tokens de los modelos de razonamiento (#304).
+- `auto-commit` Dejar que el flujo nativo gestione las conversaciones efímeras de confirmación automática (`trajectoryType === 23`) (#305).
+- `prediction` Conservar el inicio y el final de las entradas largas y precisar las instrucciones de predicción de intenciones (#306).
+- `subagents` Los subagentes externos de Codex admiten imágenes (`--image`) y sesiones que no se pueden reanudar (`--ephemeral`) (#307).
+- `install` Sincronizar MCP y las habilidades incluidas con los subagentes externos y las ramas de respuesta, con un control separado para las reglas y una caché SHA-256 que conserva los ajustes entre actualizaciones (#308).
+
 ### v2.19.12
 
 **Correcciones y observabilidad de solo lectura**

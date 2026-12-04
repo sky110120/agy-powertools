@@ -27,6 +27,7 @@ const isDirectRun = (() => {
 
 if (isDirectRun) {
   const paths = installationPaths();
+  updateStatus(paths.home);
   const settings = createSettingsStore(paths.data);
   const fxStore = createExchangeRateStore(paths.data, { home: paths.home, env: process.env });
   const initCurrency = settings.get().currency;
@@ -144,8 +145,8 @@ if (isDirectRun) {
   const closeWebUi = await startSidecarWebUi({
     version,
     getStatus: async () => {
-      const current = settings.get();
       const health = await stop.health();
+      const current = settings.get();
       return {
         healthy: health.healthy,
         compatibilityError: health.compatibilityError || '',

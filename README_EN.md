@@ -274,6 +274,45 @@ The extensions listed below are maintained and distributed independently by comm
 
 ## Changelog
 
+### v2.19.15
+
+**Urgent Compatibility & Bug Fixes**
+- `compat` Resolve Antigravity v2.38.0 horizontal `group/plugin-row` sidebar wrapper so the Powertools entry and Running group stack vertically (#338, #341, #360, PR #340 / #355).
+- `sidecar` Add a **Re-enable Powertools** button on the paused Sidecar card to fix restart recovery deadlock (#351).
+- `accounts` Move Windows credential `Marshal.Copy` inside the `AgyWinCred` C# helper to fix silent add-account failures under Electron Node (#369).
+- `lifecycle` Stop any stale sidecar respawned mid-install before re-enabling and freeze the `bootBundle` snapshot at boot.
+- `composer` Yield intent prediction overlay and `Tab` when native suggestions or `@` mention menus are visible (#366).
+- `editor` Guard in-place message edit by target conversation busy/approval state without cancelling active turns, and harden composer recovery (#326).
+- `subagents` Tail-read `transcript_full.jsonl` (up to 512 KiB) when `transcript.jsonl` truncates tool calls to restore parent attribution (#325).
+- `ui` Set `preserveAspectRatio="none"` on halo SVGs (PR #330), remove top inset highlight on tinted user bubbles (PR #328), and widen Requests time column to 164px (PR #347).
+- `updater` Tolerate GitLens metadata during in-app update verification (PR #339).
+- `i18n` Localize home greeting and 4 native suggestions across all 13 languages while preserving usernames verbatim in zh-TW (PR #333).
+
+### v2.19.14
+
+**Bug Fixes & Improvements**
+- `updates` Launch the Windows hot-update worker through Explorer to escape the host Job Object, confirm worker readiness, and automatically roll back interrupted installs atomically (#319).
+- `accounts` Run Windows credential vault batch probes and inspections asynchronously without blocking (PR #318).
+- `database` Use the same SQLite cache stamp for empty and missing WAL files (PR #310).
+- `ssh-remote` Skip cache processing when an incremental poll returns `unchanged` and enable compression on persistent SSH connections (#324).
+- `external-agent` Enforce the local Codex external subagent permission ceiling and require explicit opt-in for `full-access` (PR #311).
+- `external-agent` Group external subagents whose conversation cannot be identified under “Unattributed” when multiple conversations run in parallel (#312).
+- `ui` Optionally show local Codex 5-hour and weekly remaining quota pills in Overview, off by default (#316).
+- `ui` Use native font sizing in the sidebar monitoring group (#321), optionally keep read entries until manually dismissed (#317), and show `/btw` side questions as indented sub-rows (#315).
+- `accounts` Mount multi-account Risk, Add, and Switch modals in `document.body` to prevent popover clipping (#320).
+- `ui` Localize “Open In” and “Built-in Browser (Default)” in the safe link context menu (#309).
+
+### v2.19.13
+
+**Bug Fixes & Improvements**
+- `accounts` Verify the active account and quota owner in each window, offer Reapply when credentials drift, and defer macOS account switching until exit (PR #300, @yulong-ge).
+- `sidebar` Use native conversation actions in the sidebar monitoring group's right-click menu (PR #302, @openai0229).
+- `translation` Prefer `annotations.title` for title translation, skip pinned conversations, and raise the token budget for reasoning models (#304).
+- `auto-commit` Pass ephemeral auto-commit conversations (`trajectoryType === 23`) through to the native flow (#305).
+- `prediction` Keep the beginning and end of long inputs and tighten the intent prediction prompt (#306).
+- `subagents` Support image attachments (`--image`) and non-resumable sessions (`--ephemeral`) for external Codex subagents (#307).
+- `install` Sync bundled MCP and skills with External Subagents and Response Branch, add a separate bundled rules toggle, and preserve settings across updates with a SHA-256 cache (#308).
+
 ### v2.19.12
 
 **Bug Fixes & Read-Only Observability**

@@ -185,6 +185,47 @@ test('credential vault extracts id_token_email and blocks mismatched writes acro
   assert.equal(winEnvs[1].AGY_CRED_EXPECTED_EMAIL, 'beta@example.com');
 });
 
+test('Windows credential copy and write keep managed-array copying inside AgyWinCred', () => {
+  let script;
+  const vault = createCredentialVault({ platform: 'win32', runSpawn(_cmd, args) {
+    script = args[args.indexOf('-Command') + 1];
+    return { status: 0, stdout: '{"ok":true,"exists":false}', stderr: '' };
+  } });
+  vault.probe({ force: true });
+  const [csharp, powershell] = script.split(/^"@/m);
+  assert.match(csharp, /class AgyWinCred[\s\S]*CopyToCredentialBlob[\s\S]*Marshal\.Copy\(bytes, 0, destination, size\)/);
+  assert.doesNotMatch(powershell, /Marshal\]::Copy\(\$bytes,/);
+  for (const op of ['copy', 'write']) {
+    const branch = powershell.split("$op -eq '" + op + "'")[1].split('} elseif')[0];
+    assert.match(branch, /\[AgyWinCred\]::CopyToCredentialBlob\(\$bytes, \$blobCopy, \$size\)/);
+  }
+});
+
+test('Windows Credential Manager writes and copies nonzero bytes between isolated test targets', { skip: process.platform !== 'win32' }, () => {
+  const from = randomUUID();
+  const to = randomUUID();
+  const value = JSON.stringify({ id_token_email: 'vault-test@example.com', sample: 'X'.repeat(600) });
+  let script;
+  const vault = createCredentialVault({ platform: 'win32', runSpawn(cmd, args, opts) {
+    script = args;
+    return spawnSync(cmd, args, opts);
+  } });
+  try {
+    const written = vault.writeSecret(from, value);
+    assert.equal(written.ok, true, written.error);
+    const copied = spawnSync('powershell.exe', script, {
+      encoding: 'utf8', windowsHide: true, timeout: 12000,
+      env: { ...process.env, AGY_CRED_OP: 'copy', AGY_CRED_SRC: secretTargetFor(from), AGY_CRED_DST: secretTargetFor(to), AGY_CRED_USER: 'agy-test', AGY_CRED_EXPECTED_EMAIL: 'vault-test@example.com', AGY_CRED_EXPECTED_HASH: '' }
+    });
+    assert.equal(copied.status, 0, copied.stderr);
+    assert.equal(JSON.parse(copied.stdout).ok, true, copied.stdout);
+    assert.equal(vault.readSecret(to).value, value);
+  } finally {
+    vault.deleteSecret(from);
+    vault.deleteSecret(to);
+  }
+});
+
 test('Windows PowerShell WIN32_SCRIPT compiles Add-Type and extracts id_token_email across direct JSON, decoy keys, and WSL envelopes', { skip: process.platform !== 'win32' }, () => {
   let capturedScript = '';
   const probeVault = createCredentialVault({
@@ -1275,4 +1316,52 @@ test('PowerShell installer and uninstaller find bundled Node under ConstrainedLa
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('Windows async probe coalesces forced calls and inspection sends literal targets in one batch', async () => {
+  let releaseProbe;
+  const probeGate = new Promise(resolve => { releaseProbe = resolve; });
+  const calls = [];
+  const vault = createCredentialVault({
+    platform: 'win32', wsl: false,
+    runSpawn() { assert.fail('Unexpected synchronous PowerShell call'); },
+    async runSpawnAsync(command, args, opts) {
+      assert.equal(command, 'powershell.exe');
+      const op = opts.env.AGY_CRED_OP;
+      calls.push(op);
+      if (op === 'probe') {
+        await probeGate;
+        return { status: 0, stdout: '{"ok":true}' };
+      }
+      const targets = JSON.parse(opts.input);
+      assert.deepEqual(targets, [ACTIVE_TARGET, "literal'$(Get-Date)"]);
+      assert.equal(args.at(-1).includes(targets[1]), false);
+      return { status: 0, stdout: JSON.stringify({ ok: true, items: [
+        { ok: true, exists: true, hash: 'AABBCCDDEEFF', email: 'ALPHA@EXAMPLE.COM', refreshHash: '0123456789AB' },
+        { ok: false, error: 'read failed: 5' }
+      ] }) };
+    }
+  });
+  const first = vault.probeAsync();
+  assert.equal(vault.probeAsync({ force: true }), first);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, ['probe']);
+  releaseProbe();
+  assert.equal((await first).supported, true);
+  assert.equal(vault.probe().supported, true);
+  const batch = await vault.inspectManyAsync([ACTIVE_TARGET, "literal'$(Get-Date)", ACTIVE_TARGET]);
+  assert.deepEqual(calls, ['probe', 'inspect-many']);
+  assert.deepEqual(batch.get(ACTIVE_TARGET), { exists: true, hash: 'AABBCCDDEEFF', email: 'alpha@example.com', refreshHash: '0123456789ab' });
+  assert.equal(batch.get("literal'$(Get-Date)").unavailable, true);
+});
+
+test('Windows PowerShell batch inspection leaves the Node event loop responsive', { skip: process.platform !== 'win32' }, async () => {
+  const vault = createCredentialVault({ platform: 'win32', wsl: false });
+  const targets = [vaultTargetFor(`acct-${randomUUID()}`), vaultTargetFor(`acct-${randomUUID()}`)];
+  const pending = vault.inspectManyAsync(targets);
+  const winner = await Promise.race([pending.then(() => 'batch'), new Promise(resolve => setImmediate(() => resolve('event loop')))]);
+  assert.equal(winner, 'event loop');
+  const result = await pending;
+  for (const target of targets) assert.deepEqual(result.get(target), { exists: false, hash: '' });
+  assert.deepEqual((await vault.inspectManyAsync([targets[0]])).get(targets[0]), { exists: false, hash: '' });
 });

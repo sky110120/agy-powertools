@@ -224,6 +224,45 @@ Alle Einstellungen greifen sofort unter **Powertools -> Einstellungen** und werd
 
 ## Changelog
 
+### v2.19.15
+
+**Dringende Kompatibilität und Fehlerbehebungen**
+- `compat` Antigravity v2.38.0 Seitenleisten-Wrapper `group/plugin-row` angepasst, damit Powertools und die Gruppe Laufend wieder vertikal gestapelt werden (#338, #341, #360, PR #340 / #355).
+- `sidecar` Schaltfläche zum erneuten Aktivieren auf der Pausenkarte hinzugefügt, um Neustart-Blockaden zu beheben (#351).
+- `accounts` `Marshal.Copy` in die C#-Klasse `AgyWinCred` verschoben, um stille Windows-Anmeldefehler unter Electron Node zu beheben (#369).
+- `lifecycle` Während der Installation neu gestartete alte Sidecars vor dem Reaktivieren gestoppt und `bootBundle` beim Start eingefroren.
+- `composer` Überlappung von Absichtsvorhersage und nativen Vorschlägen oder `@`-Menüs behoben (#366).
+- `editor` Inline-Bearbeitung während laufender oder wartender Züge geschützt und Wiederherstellung des Eingabefelds gehärtet (#326).
+- `subagents` Begrenztes Lesen von `transcript_full.jsonl` (max. 512 KiB) bei gekürzten Tool-Aufrufen ergänzt (#325).
+- `ui` Halo-SVG-Stauchung (PR #330) und obere Kante bei getönten Nutzerblasen (PR #328) behoben; Zeitspalte auf 164px verbreitert (PR #347).
+- `updater` GitLens-Metadaten bei In-App-Updates toleriert (PR #339).
+- `i18n` Startseiten-Begrüßung und 4 Vorschläge in allen 13 Sprachen lokalisiert, Benutzernamen in zh-TW unverändert beibehalten (PR #333).
+
+### v2.19.14
+
+**Fehlerbehebungen und Verbesserungen**
+- `updates` Den Windows-Updateprozess über den Explorer außerhalb des Jobobjekts der Hostanwendung starten, seine Bereitschaft bestätigen und unterbrochene Installationen automatisch atomar zurückrollen (#319).
+- `accounts` Gebündelte Abfragen und Prüfungen des Windows-Anmeldedatentresors asynchron und ohne Blockierung ausführen (PR #318).
+- `database` Dieselbe SQLite-Cache-Kennung für leere und fehlende WAL-Dateien verwenden (PR #310).
+- `ssh-remote` Bei `unchanged` in inkrementellen Abfragen die Cache-Verarbeitung überspringen und dauerhafte SSH-Verbindungen komprimieren (#324).
+- `external-agent` Die Berechtigungsobergrenze für externe lokale Codex-Subagenten durchsetzen und `full-access` nur nach ausdrücklicher Aktivierung zulassen (PR #311).
+- `external-agent` Externe Subagenten ohne eindeutige Zuordnung bei parallelen Unterhaltungen unter „Nicht zugeordnet“ gruppieren (#312).
+- `ui` Das verbleibende lokale Codex-Kontingent für 5 Stunden und pro Woche optional in der Übersicht anzeigen, standardmäßig deaktiviert (#316).
+- `ui` Die Überwachungsgruppe der Seitenleiste nutzt die native Schriftgröße (#321), kann gelesene Einträge bis zum manuellen Entfernen behalten (#317) und zeigt `/btw`-Nebenfragen als eingerückte Unterzeilen (#315).
+- `accounts` Die Mehrkontendialoge für Risiko, Hinzufügen und Wechsel in `document.body` einbinden, damit das Popover sie nicht abschneidet (#320).
+- `ui` „Öffnen in“ und „Integrierter Browser (Standard)“ im Kontextmenü für sichere Links lokalisieren (#309).
+
+### v2.19.13
+
+**Fehlerbehebungen und Verbesserungen**
+- `accounts` Aktives Konto und Kontingent pro Fenster prüfen, abweichende Anmeldedaten erneut anwenden und den macOS-Kontowechsel bis zum Beenden aufschieben (PR #300, @yulong-ge).
+- `sidebar` Native Gesprächsaktionen im Kontextmenü der Überwachungsgruppe in der Seitenleiste (PR #302, @openai0229).
+- `translation` Bei der Titelübersetzung `annotations.title` bevorzugen, angeheftete Gespräche überspringen und das Tokenbudget für Reasoning-Modelle erhöhen (#304).
+- `auto-commit` Temporäre Auto-Commit-Gespräche (`trajectoryType === 23`) direkt nativ verarbeiten (#305).
+- `prediction` Bei der Absichtsvorhersage Anfang und Ende langer Eingaben behalten und die Anweisungen präzisieren (#306).
+- `subagents` Bildanhänge (`--image`) und nicht fortsetzbare Sitzungen (`--ephemeral`) für externe Codex-Subagenten (#307).
+- `install` Mitgelieferte MCP-Komponenten und Skills mit den Einstellungen für externe Subagenten und Antwortverzweigungen synchronisieren, Regeln separat schalten und Einstellungen mit einem SHA-256-Cache über Updates hinweg erhalten (#308).
+
 ### v2.19.12
 
 **Fehlerbehebungen und Nur-Lese-Beobachtbarkeit**

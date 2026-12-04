@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { resolveCurrentAccount } from '../lib/account-helpers.mjs';
 import { getLocalePack } from '../lib/locales/index.mjs';
 import { toZhTw } from '../lib/zh-tw.mjs';
 
@@ -28,7 +29,7 @@ function page(ready = false) {
   const context = vm.createContext({
     document, location: { pathname: '/' }, AbortController,
     React: { createElement() { return {}; } }, ReactDOM: { createRoot() { throw new Error('No DOM roots expected'); } }, HC() {},
-    __agyNativeAdapter: { wrap() {} },
+    __agyNativeAdapter: { wrap() {} }, __agyAccounts: { resolveCurrentAccount },
     MutationObserver: class { observe() {} disconnect() {} },
     setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}
   });
@@ -466,6 +467,116 @@ test('Powertools sidebar entry repositions after /customizations once /customiza
 
   p.context.__agyPowertools.dispose();
   assert.equal(children.find(c => c.dataset?.agyPowertoolsRoot === 'management')?.isConnected, false);
+});
+
+test('Powertools sidebar entry and running group mount into sidebar-navigation-items when /customizations is wrapped in a plugin row (Issue #338)', () => {
+  const p = page(true);
+  const children = [];
+  const rowChildren = [];
+  const syncSiblings = list => {
+    for (let i = 0; i < list.length; i++) list[i].nextSibling = list[i + 1] || null;
+  };
+  let insertCount = 0;
+  let rowInsertCount = 0;
+  const navContainer = {
+    id: 'sidebar-nav',
+    isConnected: true,
+    insertBefore(node, before) {
+      insertCount++;
+      const existingIdx = children.indexOf(node);
+      if (existingIdx >= 0) children.splice(existingIdx, 1);
+      node.isConnected = true;
+      node.parentElement = navContainer;
+      if (before && children.includes(before)) children.splice(children.indexOf(before), 0, node);
+      else children.push(node);
+      syncSiblings(children);
+    }
+  };
+  const pluginRow = {
+    id: 'plugin-row',
+    className: 'relative flex items-center',
+    isConnected: true,
+    parentElement: navContainer,
+    nextSibling: null,
+    closest(sel) { return sel === '[data-testid="sidebar-navigation-items"]' ? navContainer : null; },
+    insertBefore(node, before) {
+      rowInsertCount++;
+      const existingIdx = rowChildren.indexOf(node);
+      if (existingIdx >= 0) rowChildren.splice(existingIdx, 1);
+      node.isConnected = true;
+      node.parentElement = pluginRow;
+      if (before && rowChildren.includes(before)) rowChildren.splice(rowChildren.indexOf(before), 0, node);
+      else rowChildren.push(node);
+      syncSiblings(rowChildren);
+    }
+  };
+  const newChat = { id: 'new-chat', isConnected: true, parentElement: navContainer, nextSibling: null };
+  children.push(newChat);
+  syncSiblings(children);
+  let navIdentified = true;
+  let custLink = null;
+  let observerCb = null;
+  let scheduled = null;
+  p.context.MutationObserver = class {
+    constructor(cb) { observerCb = cb; }
+    observe() {}
+    disconnect() {}
+  };
+  p.context.setTimeout = cb => { scheduled = cb; return 1; };
+  p.context.ReactDOM = { createRoot() { return { render() {}, unmount() {} }; } };
+  p.context.__agyNativeAdapter.installPage = () => true;
+  p.context.__agyPanels = () => ({ Page: () => null, Sidebar: () => null, dispose() {} });
+  p.context.__agySidebarMonitor = () => ({
+    sync() {},
+    RunningGroup() { return null; },
+    dispose() {}
+  });
+  p.document.querySelector = sel => {
+    if (sel === 'a[href="/customizations"]') return custLink;
+    if (sel === '[data-testid="sidebar-navigation-items"]' && navIdentified) return navContainer;
+    return null;
+  };
+  p.context.__agyInitialSettings = { enabled: true, sidebarRunningGroup: true };
+  vm.runInContext(source, p.context);
+  assert.deepEqual(
+    children.map(c => c.id || c.dataset?.agyPowertoolsRoot),
+    ['new-chat', 'management', 'sidebar-running-group']
+  );
+
+  // Antigravity 2.38.0 wraps a[href="/customizations"] inside a horizontal div.group/plugin-row
+  custLink = {
+    id: 'cust',
+    isConnected: true,
+    parentElement: pluginRow,
+    nextSibling: null,
+    closest(sel) { return sel === '[data-testid="sidebar-navigation-items"]' && navIdentified ? navContainer : null; }
+  };
+  const trailingAction = { id: 'plugin-extra-btn', isConnected: true, parentElement: pluginRow, nextSibling: null };
+  rowChildren.push(custLink, trailingAction);
+  syncSiblings(rowChildren);
+  children.push(pluginRow);
+  syncSiblings(children);
+
+  observerCb?.([{ target: { closest: () => null } }]);
+  scheduled?.();
+
+  assert.equal(rowInsertCount, 0);
+  assert.deepEqual(rowChildren.map(c => c.id), ['cust', 'plugin-extra-btn']);
+  assert.deepEqual(
+    children.map(c => c.id || c.dataset?.agyPowertoolsRoot),
+    ['new-chat', 'plugin-row', 'management', 'sidebar-running-group']
+  );
+
+  navIdentified = false;
+  const stableInserts = insertCount;
+  observerCb?.([{ target: { closest: () => null } }]);
+  scheduled?.();
+  assert.equal(insertCount, stableInserts);
+  assert.equal(rowInsertCount, 0);
+
+  p.context.__agyPowertools.dispose();
+  assert.equal(children.find(c => c.dataset?.agyPowertoolsRoot === 'management')?.isConnected, false);
+  assert.equal(children.find(c => c.dataset?.agyPowertoolsRoot === 'sidebar-running-group')?.isConnected, false);
 });
 
 test('cold-start proxy prompt banner appears on mismatch, handles unreachable port, dismisses, and cleans up on dispose', async () => {
@@ -1249,6 +1360,10 @@ test('userBubbleStrength updates CSS variables and readable foreground contrast,
   assert.equal(styleProps.get('--agy-bubble-bg'), '100%');
   assert.equal(styleProps.get('--agy-bubble-border'), '100%');
   assert.equal(styleProps.get('--agy-bubble-fg'), '#ffffff');
+  assert.equal(p.document.documentElement.hasAttribute('data-agy-user-bubble'), true);
+  assert.ok(p.nodes.some(node => String(node?.textContent || '').includes(
+    'html[data-agy-user-bubble] body[data-agy-theme] [data-testid="user-input-step"] [data-testid="user-message-bubble"]{box-shadow:var(--glass-shadow,none)!important}'
+  )));
   assert.equal(p.document.documentElement.hasAttribute('data-agy-bubble-fg'), true);
 
   // Verify Issue #29 in-place merge without duplicate row or middle dots
@@ -1278,6 +1393,7 @@ test('userBubbleStrength updates CSS variables and readable foreground contrast,
   assert.equal(mainSpan.textContent, 'Worked for 8m 28s');
   assert.equal(updSpan.textContent, '\u00b7 4 updates');
   assert.equal(attrs.has('data-tooltip-id'), false);
+  assert.equal(p.document.documentElement.hasAttribute('data-agy-user-bubble'), false);
   assert.equal(styleProps.has('--agy-bubble-bg'), false);
   assert.equal(styleProps.has('--agy-bubble-fg'), false);
 });
@@ -1475,6 +1591,7 @@ test('composerWorkingBeam cross-fades with ComposerQuotaHalo when active and sta
   assert.ok(idleBeam);
   assert.equal(idleBeam.props['data-active'], 'false');
   assert.equal(idleBeam.props['data-palette'], 'aurora');
+  assert.equal(idleQuota.props.preserveAspectRatio, 'none');
 
   // 2. Preview toggle forces beam active and completely hides quota halo even while idle
   assert.equal(source.includes('.agy-quota-halo-svg[data-dimmed=true]{opacity:0}'), true);
@@ -1764,7 +1881,7 @@ test('theme-adaptive delegated tooltip lazily mounts, adapts to light/dark CSS, 
     React: { createElement() { return {}; } },
     ReactDOM: { createRoot() { throw new Error('No DOM roots expected'); } },
     HC() {},
-    __agyNativeAdapter: { wrap() {} },
+    __agyNativeAdapter: { wrap() {} }, __agyAccounts: { resolveCurrentAccount },
     MutationObserver: class { observe() {} disconnect() {} },
     setInterval: () => 1,
     clearInterval() {},
@@ -3242,7 +3359,7 @@ test('management Page scrolls within its tab viewport, keeps its header fixed, a
   panels.dispose();
 });
 
-test('state polling passes knownRev and short-circuits unchanged replies, conversation switch avoids .pt-outline flash, and running turn cancels stranded inline edit (Issues #62, #74, #70)', async () => {
+test('state polling passes knownRev and short-circuits unchanged replies, conversation switch avoids .pt-outline flash, and running turn preserves the open inline edit (Issues #62, #74, #326)', async () => {
   const p = page(true);
   p.context.location.pathname = '/c/conv-a';
   const intervals = [];
@@ -3356,14 +3473,13 @@ test('state polling passes knownRev and short-circuits unchanged replies, conver
   assert.equal(resetReqs.length, 1);
   assert.equal(capturedEnv.options().language, 'en');
 
-  // 2. Issue #70: when conv-a enters running state while an unsubmitted pendingEdit is open,
-  // cancelEdit restores composer home AND preserves pre-edit draft/attachments (restoreDraft: true)
+  // A running turn leaves the edit intact so its submit handler can give feedback.
   execState = { conversationId: 'conv-a', status: 2 };
   fakeNow += 7000;
   mainPoll.fn();
   await new Promise(r => setImmediate(r));
-  assert.equal(cancelEditOpts.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(cancelEditOpts[0])), { restoreDraft: true });
+  assert.equal(cancelEditOpts.length, 0);
+  assert.equal(pendingEditObj.cascadeId, 'conv-a');
 
   // 3. Issue #74: switching from conv-a -> conv-b suppresses fallback .pt-outline during the 220ms grace window;
   // when native conversation-navigator mounts within that window, fallback outline is never mounted!
@@ -3382,6 +3498,39 @@ test('state polling passes knownRev and short-circuits unchanged replies, conver
   const mountDebounce = timeouts.at(-1);
   if (mountDebounce && !mountDebounce.cleared) mountDebounce.fn();
   assert.equal(outlineRenders, rendersBeforeSwitch, 'native conversation-navigator appeared so fallback outline must stay unmounted');
+
+  // Switching back while approval is pending defers the edit until the target is idle.
+  const adapter = p.context.__agyNativeAdapter;
+  const user = { isConnected: true, querySelector: () => null, closest: () => ({ querySelector: () => ({}) }) };
+  const resumeCalls = [];
+  pendingEditObj = null;
+  p.context.HU = metadata => metadata.index;
+  p.document.querySelectorAll = sel => sel === '[data-testid="user-input-step"]' ? [user] : [];
+  adapter.userMessage = () => ({ cascadeId: 'conv-a', metadata: { index: 7 } });
+  adapter.getSuspendedEdit = id => id === 'conv-a' && !resumeCalls.length ? { stepIndex: 7 } : null;
+  adapter.isMessageEditBusy = id => id === execState.conversationId && execState.status === 4;
+  adapter.resumeEdit = element => { resumeCalls.push(element); };
+  p.context.location.pathname = '/c/conv-a';
+  execState = { conversationId: 'conv-a', status: 4 };
+  const flushMount = () => {
+    for (const timer of timeouts.filter(timer => timer.ms <= 80 && !timer.cleared)) {
+      timer.cleared = true;
+      timer.fn();
+    }
+  };
+  const timerIndex = timeouts.length;
+  mainPoll.fn();
+  await new Promise(r => setImmediate(r));
+  flushMount();
+  assert.equal(timeouts.slice(timerIndex).some(timer => timer.ms === 40), false);
+  execState = { conversationId: 'conv-a', status: 1 };
+  mainPoll.fn();
+  flushMount();
+  const resumeTimer = timeouts.slice(timerIndex).find(timer => timer.ms === 40 && !timer.cleared);
+  assert.ok(resumeTimer);
+  resumeTimer.fn();
+  assert.deepEqual(resumeCalls, [user]);
+  await new Promise(r => setImmediate(r));
 
   p.context.__agyPowertools.dispose();
 });
@@ -4717,7 +4866,7 @@ test('installThemeTooltips ignores non-focus-visible programmatic focusin/focuso
     React: { createElement() { return {}; } },
     ReactDOM: { createRoot() { throw new Error('No DOM roots expected'); } },
     HC() {},
-    __agyNativeAdapter: { wrap() {} },
+    __agyNativeAdapter: { wrap() {} }, __agyAccounts: { resolveCurrentAccount },
     MutationObserver: class { observe() {} disconnect() {} },
     setInterval: () => 1,
     clearInterval() {},
@@ -5876,6 +6025,8 @@ test('Issues #115/#116: muted & icon-only composer indicators (main + subagent),
   let quotaFractionGemini = 0.88;
   let quotaFractionGeminiWeekly = 0.42;
   let quotaFractionClaude = 0.14;
+  const activeAccount = { id: 'active', email: 'active@example.com' };
+  p.context.__agyNativeAdapter.capabilities = () => activeAccount;
   p.context.__agyNativeAdapter.service = () => ({
     retrieveUserQuotaSummary: async () => ({
       response: {
@@ -5961,6 +6112,11 @@ test('Issues #115/#116: muted & icon-only composer indicators (main + subagent),
       if (req.method === 'settings.get') p.context.__agyPowertoolsReceive(req.id, { ...curSettings });
       else if (req.method === 'settings.set') { curSettings = { ...curSettings, ...req.settings }; p.context.__agyPowertoolsReceive(req.id, { ...curSettings }); }
       else if (req.method === 'state') p.context.__agyPowertoolsReceive(req.id, makeState());
+      else if (req.method === 'accounts.list' || req.method === 'accounts.syncActive') {
+        p.context.__agyPowertoolsReceive(req.id, {
+          activeId: activeAccount.id, accounts: [activeAccount], confirmedQuotaEmail: activeAccount.email, canRecordQuota: true
+        });
+      }
       else if (req.method === 'subagents.stats') {
         p.context.__agyPowertoolsReceive(req.id, {
           items: {
@@ -7282,7 +7438,8 @@ test('Settings Advanced 6th category tab renders inline Beta tags, dropdowns, cu
     betaComposerPredict: false,
     betaAiModel: '',
     betaAiTranslateModel: '',
-    betaAiPredictModel: ''
+    betaAiPredictModel: '',
+    bundledRules: true
   };
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }),
@@ -7549,6 +7706,8 @@ test('Settings Advanced 6th category tab renders inline Beta tags, dropdowns, cu
     ['ghost', 'agy-setting-row-betaComposerPredict'],
     ['预测', 'agy-setting-row-betaComposerPredict'],
     ['辅助', 'agy-setting-row-betaComposerPredict'],
+    ['内置规则', 'agy-setting-row-bundledRules'],
+    ['AGENTS.md', 'agy-setting-row-bundledRules'],
     ['Assistance', 'agy-setting-row-externalSubagents'],
     ['codex', 'agy-setting-row-externalSubagents'],
     ['anthropic', 'agy-ai-providers-section'],
@@ -7558,6 +7717,14 @@ test('Settings Advanced 6th category tab renders inline Beta tags, dropdowns, cu
     const filtered = renderTree(React.createElement(panels.Settings));
     assert.ok(findById(filtered, expectedId), `Expected query "${q}" to match ${expectedId}`);
   }
+  searchInput.props.onChange({ target: { value: 'AGENTS.md' } });
+  tree = renderTree(React.createElement(panels.Settings));
+  const rules = findById(tree, 'agy-setting-bundledRules');
+  assert.equal(rules.props.checked, true);
+  assert.match(collectText(findById(tree, 'agy-setting-row-bundledRules')), /重启 Antigravity 后打开新会话/);
+  rules.props.onCheckedChange(false);
+  assert.equal(changes.at(-1).bundledRules, false);
+  assert.equal(findById(renderTree(React.createElement(panels.Settings)), 'agy-setting-bundledRules').props.checked, false);
   panels.dispose();
 });
 
@@ -9833,7 +10000,7 @@ test('Issue #169: installThemeTooltips hides via visibility, dedupes stale popup
     React: { createElement() { return {}; } },
     ReactDOM: { createRoot() { throw new Error('No DOM roots expected'); } },
     HC() {},
-    __agyNativeAdapter: { wrap() {} },
+    __agyNativeAdapter: { wrap() {} }, __agyAccounts: { resolveCurrentAccount },
     MutationObserver: class { observe() {} disconnect() {} },
     setInterval: () => 1,
     clearInterval() {},
@@ -10330,6 +10497,11 @@ test('ComposerWorkingBeam avoids document.body mutations in accent palette and f
   assert.equal(prevented, true);
   assert.equal(rafQueue.size, 0);
   assert.equal(fallbackTriggered, true);
+  refIdx = 0;
+  stateIdx = 0;
+  const fallbackSvg = beamEl.type(beamEl.props);
+  assert.equal(fallbackSvg.type, 'svg');
+  assert.equal(fallbackSvg.props.preserveAspectRatio, 'none');
 
   for (const fn of cleanups) fn();
   p.context.__agyPowertools.dispose();
@@ -10801,7 +10973,7 @@ test('per-session external subagents: docked aux pane hides on empty session B, 
   assert.ok(statusCalls.some(c => c.conversationId === 'conv-b'));
   assert.ok(statusCalls.some(c => c.conversationId === 'conv-c'));
 
-  // 7. GPT P1.2: filterWorkersForConv in native-ui strictly excludes legacy unscoped records even if payload carries conversationId
+  // 7. Scoped panel caches retain unattributed sessions without admitting other conversations.
   workersByConv['conv-a'] = {
     ok: true,
     conversationId: 'conv-a',
@@ -10815,7 +10987,9 @@ test('per-session external subagents: docked aux pane hides on empty session B, 
   await new Promise(r => setImmediate(r));
   const convASeed = env.externalWorkersForConversation('conv-a');
   assert.deepEqual(convASeed.active.map(w => w.sessionId), ['sub_a1']);
-  assert.deepEqual(convASeed.recent, [], 'Scoped conversation cache must not implicitly include legacy unscoped records');
+  assert.deepEqual(Array.from(convASeed.recent, w => w.sessionId), ['sub_legacy_1']);
+  assert.equal(convASeed.recent[0].parentConversationId, undefined);
+  assert.ok(statusCalls.some(c => c.conversationId === 'conv-a' && c.includeUnscoped === true));
 
   p.context.__agyPowertools.dispose();
 });
@@ -10970,10 +11144,13 @@ test('Requests table formats timestamps as 19-char YYYY-MM-DD HH:mm:ss across lo
   assert.match(styles.map(s => s.textContent).join('\n'), /\.pt-requests \.pt-date\{[^}]*overflow:hidden[^}]*text-overflow:ellipsis/);
 
   // 2. Timestamps use a fixed 19-char ISO 8601-based local format (YYYY-MM-DD HH:mm:ss) across locales, including zero-padded midnight
-  const renderTableText = () => collectText(findByTestId(expand({ type: panels.EventTable, props: { dashboard: dashboardData }, children: [] }), 'agy-requests-table'));
+  const renderTable = (errors = false) => findByTestId(expand({ type: panels.EventTable, props: { dashboard: dashboardData, errors }, children: [] }), errors ? 'agy-errors-table' : 'agy-requests-table');
+  for (const errors of [false, true]) {
+    assert.equal(renderTable(errors).children.find(child => child?.type === 'colgroup').children[0].props.style.width, 164);
+  }
   for (const language of ['ko', 'en']) {
     opts = { enabled: true, language };
-    const text = renderTableText();
+    const text = collectText(renderTable());
     assert.ok(text.includes('2026-11-30 12:54:36'));
     assert.ok(text.includes('2026-01-05 00:05:09'));
     assert.doesNotMatch(text, /\d+시 \d+분 \d+초/);
@@ -14606,4 +14783,123 @@ test('PR #236: Linux viewport guard clamps overflowing X11 bounds and Base UI vi
     assert.equal(nonLinux.p.context.visualViewport.height, 1000);
     nonLinux.p.context.__agyPowertools.dispose();
   }
+});
+
+test('PR #300: live quota stays scoped to window identity across pending RPCs, retries cold-start without 60s blackout, and keeps mismatch scoped', async t => {
+  const p = page(true);
+  const options = { enabled: true, multiAccount: true, composerQuota: true, autoSwitchAccount: true };
+  const accounts = {
+    activeId: 'a',
+    accounts: [
+      { id: 'a', email: 'a@example.com' },
+      { id: 'b', email: 'b@example.com' }
+    ]
+  };
+  const calls = [];
+  let email = '', env, pendingQuota, pendingSync;
+  const quota = { response: { groups: [{ displayName: 'Gemini', buckets: [{ bucketId: 'gemini-5h', remainingFraction: 0 }] }] } };
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  p.context.__agyInitialSettings = options;
+  p.context.__agyPanels = value => { env = value; return { dispose() {} }; };
+  p.context.__agyNativeAdapter.capabilities = () => ({ email });
+  p.context.__agyNativeAdapter.installPage = () => true;
+  p.context.__agyNativeAdapter.service = () => ({
+    retrieveUserQuotaSummary: () => new Promise(resolve => { pendingQuota = () => resolve(quota); })
+  });
+  p.context.__agyPowertoolsHost = raw => {
+    const req = JSON.parse(raw);
+    calls.push(req);
+    const reply = data => p.context.__agyPowertoolsReceive(req.id, data);
+    if (req.method === 'accounts.syncActive') { pendingSync = reply; return; }
+    queueMicrotask(() => reply(req.method.startsWith('settings.') ? options :
+      req.method.startsWith('accounts.') ? accounts : {}));
+  };
+  vm.runInContext(source, p.context);
+  t.after(() => p.context.__agyPowertools.dispose());
+  await settle();
+
+  // Cold-start with empty capabilities().email must NOT advance lastAccountAt or cause 60s blackout
+  pendingQuota();
+  await settle();
+  assert.equal(env.account(), null);
+  email = 'a@example.com';
+  await env.refreshState();
+  await settle();
+  assert.ok(pendingQuota, 'cold-start empty email must retry immediately once capabilities().email hydrates');
+
+  pendingQuota();
+  await settle();
+  assert.equal(env.account(), null, 'quota must wait for credential verification');
+  pendingSync({ ...accounts, canRecordQuota: true, confirmedQuotaEmail: email });
+  await settle();
+  assert.equal(env.account().groups.length, 1);
+
+  const count = method => calls.filter(req => req.method === method).length;
+  const observations = count('quota.observe'), candidates = count('accounts.autoSwitchCandidate');
+  const refresh = env.refreshAccountQuotas();
+  await settle();
+  const syncs = count('accounts.syncActive');
+  email = 'b@example.com';
+  assert.equal(env.account(), null, 'cached quota from A is immediately hidden from B');
+  assert.equal(env.accountFetchedAt(), null);
+  assert.equal(env.estimates().length, 0);
+  pendingQuota();
+  await refresh;
+  assert.equal(count('accounts.syncActive'), syncs, 'an A response cannot be saved in B slot');
+
+  const mismatched = env.refreshAccountQuotas();
+  await settle();
+  pendingQuota();
+  await settle();
+  pendingSync({ ...accounts, canRecordQuota: false, credentialMismatch: { uiEmail: email, credentialEmail: 'a@example.com' } });
+  assert.ok((await mismatched).credentialMismatch);
+  assert.equal(env.accounts().credentialMismatch.uiEmail, email, 'quota refresh must preserve mismatch');
+  email = 'a@example.com';
+  assert.equal(env.accounts().credentialMismatch, undefined, 'warning for B must not follow window back to A');
+  email = 'b@example.com';
+  assert.equal(env.account(), null);
+  assert.equal(count('quota.observe'), observations);
+  assert.equal(count('accounts.autoSwitchCandidate'), candidates);
+});
+
+test('Overview renders the Codex row only with both options and keeps the collapsed Google badge independent', () => {
+  let options = { language: 'en', overviewQuota: true, overviewCodexQuota: false };
+  let expanded = true;
+  const groups = [{ displayName: 'Gemini', buckets: [{ window: '5h', remainingFraction: 0.8 }] }];
+  let quota = { weekly: { remainingFraction: 0.02, resetsAt: Math.floor(Date.now() / 1000) + 3600 } };
+  let refreshes = 0;
+  const ctx = vm.createContext({
+    React: { createElement: (type, props, ...children) => ({ type, props, children }), useState: () => [expanded, () => {}], useEffect: fn => fn() },
+    document: { head: { append() {} }, createElement: () => ({ dataset: {}, remove() {} }) },
+    setTimeout: () => 1, clearTimeout() {}, dq: 'icon',
+    __agyAccounts: { formatResetCountdown: () => 'Resets in 1h' }
+  });
+  vm.runInContext(readFileSync(new URL('../lib/native-panels.js', import.meta.url), 'utf8'), ctx);
+  const panels = ctx.__agyPanels({
+    options: () => options, account: () => ({ groups }), codexQuota: () => quota,
+    refreshCodexQuota: () => { refreshes++; }, t: s => s
+  });
+  const flatten = node => node?.type ? [node, ...node.children.flatMap(flatten)] : [];
+  const codexRow = nodes => nodes.find(item => item.props?.['data-testid'] === 'agy-overview-quota-codex');
+  assert.equal(codexRow(flatten(panels.OverviewQuota())), undefined);
+  assert.equal(refreshes, 0);
+  options = { ...options, overviewQuota: false, overviewCodexQuota: true };
+  assert.equal(panels.OverviewQuota(), null);
+  assert.equal(refreshes, 0);
+  options = { ...options, overviewQuota: true };
+  const codex = codexRow(flatten(panels.OverviewQuota()));
+  assert.equal(refreshes, 1);
+  const pills = flatten(codex).filter(item => item.props?.className === 'pt-ov-qpill');
+  assert.equal(pills.length, 1);
+  assert.equal(pills[0].props['data-pt-tip'], '7d 2% (Resets in 1h)');
+  assert.equal(groups.length, 1);
+  expanded = false;
+  const badge = flatten(panels.OverviewQuota()).find(item => item.props?.className === 'pt-ov-badge');
+  assert.equal(badge.children[0], '80%');
+  assert.equal(badge.props['data-tone'], undefined);
+  expanded = true;
+  groups.length = 0;
+  assert.ok(codexRow(flatten(panels.OverviewQuota())));
+  quota = null;
+  assert.equal(panels.OverviewQuota(), null);
 });
