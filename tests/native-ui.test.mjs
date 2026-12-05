@@ -6985,7 +6985,7 @@ test('Issue #114: Settings panel places pinOverview below keepOverviewOpen under
 });
 
 test('Beta AI backend RPCs: zero-byte injection when off, lazy beta.ensureLoaded, local provider CRUD, streaming delta throttle, abort on disconnect, and cache auto-purge', async () => {
-  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { nativeSource, startNativeIntegration } = await import('../lib/native-host.mjs');
@@ -7032,12 +7032,14 @@ test('Beta AI backend RPCs: zero-byte injection when off, lazy beta.ensureLoaded
   let clearPredictCount = 0;
   let lastPredictCall = null;
   let lastPredictSignal = null;
+  const predictionStarted = Promise.withResolvers();
   const mockPredictor = {
     clear() { clearPredictCount++; },
     async predict(args) {
       lastPredictCall = args;
       lastPredictSignal = args.signal;
       if (args.turnId === 'HOLD_DISCONNECT') {
+        predictionStarted.resolve();
         return await new Promise(resolve => {
           args.signal?.addEventListener('abort', () => resolve({ ok: false, aborted: true, suggestion: '', error: 'Request aborted' }), { once: true });
         });
@@ -7073,6 +7075,7 @@ test('Beta AI backend RPCs: zero-byte injection when off, lazy beta.ensureLoaded
       discover: async () => [],
       translator: mockTranslator,
       intentPredictor: mockPredictor,
+      env: { ...process.env, ANTIGRAVITY_APP_DATA_DIR: dataDir },
       aiProvider: mockAi,
       connect: async () => ({
         socket: {
@@ -7213,13 +7216,38 @@ test('Beta AI backend RPCs: zero-byte injection when off, lazy beta.ensureLoaded
     assert.equal(lastPredictCall.aiConfig.model, 'gpt-4o-mini');
     assert.equal(lastPredictCall.aiConfig.apiKey, secret);
 
+    assert.deepEqual(lastPredictCall.turns, [{ user: 'fix bug', assistant: 'Fixed.' }]);
+    const logs = join(dataDir, 'brain', 'ctail', '.system_generated', 'logs');
+    mkdirSync(logs, { recursive: true });
+    writeFileSync(join(logs, 'transcript.jsonl'), [
+      { step_index: 1, type: 'USER_INPUT', content: 'Earlier prompt' },
+      { step_index: 2, type: 'PLANNER_RESPONSE', content: 'Earlier reply' },
+      { step_index: 3, type: 'USER_INPUT', content: 'Latest prompt' },
+      { step_index: 4, type: 'PLANNER_RESPONSE', content: 'Latest reply' }
+    ].map(step => JSON.stringify(step)).join('\n'));
+    const tailPred = await rpc('beta.predictIntent', {
+      conversationId: 'ctail', turnId: 't-tail', turns: [{ user: 'Earlier prompt', assistant: 'Earlier reply', stepIndex: 1 }]
+    });
+    assert.equal(tailPred.ok, true);
+    assert.deepEqual(lastPredictCall.turns.at(-1), { user: 'Latest prompt', assistant: 'Latest reply', stepIndex: 3 });
+
+    const earlyId = seq++;
+    const earlyPromise = receiveEvent({
+      method: 'Runtime.bindingCalled',
+      params: { name: '__agyPowertoolsHost', executionContextId: 99, payload: JSON.stringify({ id: earlyId, method: 'beta.predictIntent', reqId: 'p-early', conversationId: 'c1', turnId: 'ABORT_DURING_TAIL' }) }
+    });
+    assert.equal((await rpc('beta.abortPredict', { reqId: 'p-early' })).aborted, true);
+    await earlyPromise;
+    assert.equal(replies.get(earlyId).aborted, true);
+    assert.equal(lastPredictCall.turnId, 't-tail');
+
     // Disconnect aborts in-flight predict request cleanly
     const discId = seq++;
     const discPromise = receiveEvent({
       method: 'Runtime.bindingCalled',
       params: { name: '__agyPowertoolsHost', executionContextId: 99, payload: JSON.stringify({ id: discId, method: 'beta.predictIntent', reqId: 'p-disc', conversationId: 'c1', turnId: 'HOLD_DISCONNECT', turns: [{ user: 'a', assistant: 'b' }] }) }
     });
-    await new Promise(r => setImmediate(r));
+    assert.equal(await Promise.race([predictionStarted.promise.then(() => true), discPromise.then(() => false)]), true);
     assert.equal(lastPredictSignal.aborted, false);
     for (const fn of [...closeListeners]) fn();
     await discPromise;
@@ -7438,8 +7466,7 @@ test('Settings Advanced 6th category tab renders inline Beta tags, dropdowns, cu
     betaComposerPredict: false,
     betaAiModel: '',
     betaAiTranslateModel: '',
-    betaAiPredictModel: '',
-    bundledRules: true
+    betaAiPredictModel: ''
   };
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }),
@@ -7706,8 +7733,6 @@ test('Settings Advanced 6th category tab renders inline Beta tags, dropdowns, cu
     ['ghost', 'agy-setting-row-betaComposerPredict'],
     ['预测', 'agy-setting-row-betaComposerPredict'],
     ['辅助', 'agy-setting-row-betaComposerPredict'],
-    ['内置规则', 'agy-setting-row-bundledRules'],
-    ['AGENTS.md', 'agy-setting-row-bundledRules'],
     ['Assistance', 'agy-setting-row-externalSubagents'],
     ['codex', 'agy-setting-row-externalSubagents'],
     ['anthropic', 'agy-ai-providers-section'],
@@ -7717,14 +7742,7 @@ test('Settings Advanced 6th category tab renders inline Beta tags, dropdowns, cu
     const filtered = renderTree(React.createElement(panels.Settings));
     assert.ok(findById(filtered, expectedId), `Expected query "${q}" to match ${expectedId}`);
   }
-  searchInput.props.onChange({ target: { value: 'AGENTS.md' } });
-  tree = renderTree(React.createElement(panels.Settings));
-  const rules = findById(tree, 'agy-setting-bundledRules');
-  assert.equal(rules.props.checked, true);
-  assert.match(collectText(findById(tree, 'agy-setting-row-bundledRules')), /重启 Antigravity 后打开新会话/);
-  rules.props.onCheckedChange(false);
-  assert.equal(changes.at(-1).bundledRules, false);
-  assert.equal(findById(renderTree(React.createElement(panels.Settings)), 'agy-setting-bundledRules').props.checked, false);
+  assert.equal(findById(renderTree(React.createElement(panels.Settings)), 'agy-setting-bundledRules'), null);
   panels.dispose();
 });
 
@@ -14902,4 +14920,471 @@ test('Overview renders the Codex row only with both options and keeps the collap
   assert.ok(codexRow(flatten(panels.OverviewQuota())));
   quota = null;
   assert.equal(panels.OverviewQuota(), null);
+});
+
+test('Issue #282 Conversation context menu Markdown export modal: menu entry, options, Download .md Blob, Copy Markdown, error state, dismiss, and localization', async () => {
+  const p = page(true);
+  p.context.location.pathname = '/c/conv-282';
+  const flexParent = { children: [], style: {}, append() {}, insertBefore() {} };
+  const card = { dataset: {}, querySelector: () => null };
+  const model = {
+    isConnected: true,
+    parentElement: flexParent,
+    nextSibling: null,
+    closest: sel => (sel === '.surface-composer-card' ? card : null)
+  };
+  p.document.querySelectorAll = sel => (sel === '[data-testid="model-selector-trigger"]' ? [model] : []);
+  p.context.getComputedStyle = () => ({ display: 'flex' });
+
+  const keyListeners = new Set();
+  p.context.window = {
+    addEventListener(type, fn) { if (type === 'keydown') keyListeners.add(fn); },
+    removeEventListener(type, fn) { if (type === 'keydown') keyListeners.delete(fn); }
+  };
+
+  const downloadedLinks = [];
+  const createdBlobs = [];
+  const revokedUrls = [];
+  const clipboardWrites = [];
+  const scheduledTimers = [];
+  let objectUrlSeq = 0;
+
+  const baseCreateEl = p.document.createElement;
+  p.document.createElement = tag => {
+    const el = baseCreateEl(tag);
+    el.tagName = String(tag || '').toUpperCase();
+    el.style = {};
+    el.clicked = false;
+    el.removed = false;
+    el.click = () => { el.clicked = true; };
+    el.remove = () => { el.removed = true; el.isConnected = false; };
+    if (tag === 'a') downloadedLinks.push(el);
+    return el;
+  };
+  p.context.Blob = class MockBlob {
+    constructor(parts, opts) {
+      this.parts = parts;
+      this.type = opts?.type || '';
+      createdBlobs.push(this);
+    }
+  };
+  p.context.URL = {
+    createObjectURL: blob => `blob:mock-${++objectUrlSeq}-${blob.type}`,
+    revokeObjectURL: url => { revokedUrls.push(url); }
+  };
+  p.context.navigator = {
+    clipboard: {
+      async writeText(text) { clipboardWrites.push(text); }
+    }
+  };
+  p.context.setTimeout = (fn, ms) => {
+    const id = scheduledTimers.length + 1;
+    scheduledTimers.push({ id, fn, ms, cleared: false });
+    return id;
+  };
+  p.context.clearTimeout = id => {
+    const entry = scheduledTimers.find(item => item.id === id);
+    if (entry) entry.cleared = true;
+  };
+
+  const stateStores = new Map();
+  const refStores = new Map();
+  const effectStores = new Map();
+  let activeSlot = 'root';
+  let hookIdx = 0;
+  let refIdx = 0;
+  let effectIdx = 0;
+  let idSeq = 0;
+  let lastRingEl = null;
+  let exportModalEl = null;
+  let exportModalMounted = false;
+  let exportModalUnmounts = 0;
+  const runEffectCleanups = slot => {
+    const list = effectStores.get(slot) || [];
+    effectStores.delete(slot);
+    for (const item of list) { try { item?.cleanup?.(); } catch {} }
+  };
+  p.context.React = {
+    createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }),
+    Fragment: 'fragment',
+    useEffect(fn, deps) {
+      if (activeSlot !== 'export-modal') return;
+      if (!effectStores.has(activeSlot)) effectStores.set(activeSlot, []);
+      const arr = effectStores.get(activeSlot);
+      const i = effectIdx++;
+      const prev = arr[i];
+      const changed = !prev || !Array.isArray(deps) || !Array.isArray(prev.deps)
+        || deps.length !== prev.deps.length
+        || deps.some((d, idx) => !Object.is(d, prev.deps[idx]));
+      if (changed) {
+        try { prev?.cleanup?.(); } catch {}
+        const cleanup = fn();
+        arr[i] = { deps: Array.isArray(deps) ? [...deps] : null, cleanup: typeof cleanup === 'function' ? cleanup : null };
+      }
+    },
+    useId: () => `:r${++idSeq}:`,
+    useRef: init => {
+      if (!refStores.has(activeSlot)) refStores.set(activeSlot, []);
+      const arr = refStores.get(activeSlot);
+      const i = refIdx++;
+      if (!(i in arr)) arr[i] = { current: init };
+      return arr[i];
+    },
+    useState: init => {
+      if (!stateStores.has(activeSlot)) stateStores.set(activeSlot, []);
+      const arr = stateStores.get(activeSlot);
+      const i = hookIdx++;
+      if (!(i in arr)) arr[i] = typeof init === 'function' ? init() : init;
+      return [arr[i], v => { arr[i] = typeof v === 'function' ? v(arr[i]) : v; }];
+    },
+    useSyncExternalStore: (_, getSnap) => getSnap()
+  };
+  p.context.HC = ({ children }) => ({ type: 'HC', props: {}, children });
+  p.context.IC = ({ children }) => ({ type: 'IC', props: {}, children });
+  p.context.JC = props => ({ type: 'JC', props, children: props.children || [] });
+  p.context.Uy = props => ({ type: 'Uy', props, children: props.children || [] });
+  p.context.k0 = props => ({ type: 'k0', props, children: props.children || [] });
+  p.context.dq = props => ({ type: 'dq', props, children: [] });
+  p.context.lHc = () => [
+    { id: 'rename', label: 'Rename' },
+    { id: 'copy-cascade-id', label: 'Copy Conversation ID' },
+    { id: 'split', label: 'Split' },
+    { id: 'archive', label: 'Archive' }
+  ];
+  p.context.ReactDOM = {
+    createRoot(mount) {
+      const kind = mount.dataset?.agyPowertoolsRoot;
+      return {
+        render(tree) {
+          if (kind === 'ring') lastRingEl = tree;
+          if (kind === 'export-markdown-modal') {
+            stateStores.delete('export-modal');
+            refStores.delete('export-modal');
+            runEffectCleanups('export-modal');
+            exportModalEl = tree;
+            exportModalMounted = true;
+          }
+        },
+        unmount() {
+          if (kind === 'export-markdown-modal') {
+            exportModalMounted = false;
+            exportModalEl = null;
+            exportModalUnmounts++;
+            runEffectCleanups('export-modal');
+          }
+        }
+      };
+    }
+  };
+  p.context.__agyNativeAdapter.wrap = el => el;
+  p.context.__agyNativeAdapter.installPage = () => true;
+  p.context.__agyNativeAdapter.composerCascadeId = () => 'conv-282';
+  p.context.__agyNativeAdapter.conversationSummary = id => (id === 'conv-282' ? { id, title: 'Markdown Export Demo' } : null);
+  p.context.__agyToZhTw = toZhTw;
+
+  const sampleState = {
+    conversationId: 'conv-282',
+    modelName: 'Gemini 4 Neon (High)',
+    contextWindow: { usedTokens: 12000, maxTokens: 256000, usedPercent: 4.7, categories: [] },
+    telemetry: {
+      turnCount: 2, stepCount: 6, totalTokens: 12000, requestCount: 2, errorCount: 0, toolCount: 1,
+      tps: 110, peakTps: 120, latestTps: 110, cacheHitPercent: 80,
+      inputTokens: 2000, cacheReadTokens: 9000, outputTokens: 1000, thinkingTokens: 200,
+      modelTimeMs: 4000, toolTimeMs: 500, avgTtftMs: 320
+    },
+    turns: [{ turnNumber: 1, promptTitle: 'Markdown Export Demo', status: 'complete' }],
+    requests: [],
+    errors: []
+  };
+
+  let currentSettings = { enabled: true, responseBranch: true, contextRing: true, speedStats: true, language: 'zh-CN' };
+  let envRef = null;
+  let exportReplyMode = 'ok';
+  const exportRequests = [];
+  p.context.__agyPanels = value => { envRef = value; return { Page: () => null, Sidebar: () => null, dispose() {} }; };
+  p.context.__agyPowertoolsHost = raw => {
+    const req = JSON.parse(raw);
+    queueMicrotask(() => {
+      if (req.method === 'settings.get') {
+        p.context.__agyPowertoolsReceive(req.id, { ...currentSettings });
+      } else if (req.method === 'settings.set') {
+        currentSettings = { ...currentSettings, ...req.settings };
+        p.context.__agyPowertoolsReceive(req.id, { ...currentSettings });
+      } else if (req.method === 'state') {
+        p.context.__agyPowertoolsReceive(req.id, JSON.parse(JSON.stringify(sampleState)));
+      } else if (req.method === 'session.conversationPath') {
+        p.context.__agyPowertoolsReceive(req.id, { ok: true, path: '/home/test/brain/conv-282/transcript.jsonl' });
+      } else if (req.method === 'session.exportMarkdown') {
+        exportRequests.push(req);
+        if (exportReplyMode === 'empty') {
+          p.context.__agyPowertoolsReceive(req.id, { error: '当前会话暂无可导出的内容', errorCode: 'EMPTY_CONVERSATION' });
+        } else {
+          const md = `# ${req.title || 'Conversation'}\n\nExported: 2026-05-03 09:07 | Turns: 2\n\n## User\n\nHi\n\n## Assistant\n\nHello\n`;
+          p.context.__agyPowertoolsReceive(req.id, {
+            ok: true,
+            filename: 'Markdown-Export-Demo-20260503-0907.md',
+            markdown: md,
+            turnCount: 2
+          });
+        }
+      } else {
+        p.context.__agyPowertoolsReceive(req.id, { ok: true });
+      }
+    });
+  };
+  p.context.__agyInitialSettings = { ...currentSettings };
+  vm.runInContext(source, p.context);
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+
+  const expand = node => {
+    if (!node || typeof node !== 'object') return node;
+    if (Array.isArray(node)) return node.map(expand);
+    if (typeof node.type === 'function') return expand(node.type({ ...(node.props || {}), children: node.children }));
+    return { ...node, children: (Array.isArray(node.children) ? node.children : [node.children]).map(expand) };
+  };
+  const findAll = (node, pred, acc = []) => {
+    if (!node || typeof node !== 'object') return acc;
+    if (Array.isArray(node)) { for (const c of node) findAll(c, pred, acc); return acc; }
+    if (pred(node)) acc.push(node);
+    findAll(node.children, pred, acc);
+    return acc;
+  };
+  const collectText = node => {
+    if (typeof node === 'string' || typeof node === 'number') return String(node);
+    if (!node || typeof node !== 'object') return '';
+    if (Array.isArray(node)) return node.map(collectText).join(' ');
+    return collectText(node.children);
+  };
+  const renderSlot = (slot, el) => {
+    activeSlot = slot;
+    hookIdx = 0;
+    refIdx = 0;
+    effectIdx = 0;
+    return expand(el);
+  };
+  const forbiddenDot = /[\u00b7\u2022\u2027\u30fb]/u;
+
+  // 1. Session Stats popover stays pure telemetry: zero export trigger/panel inside it
+  assert.ok(lastRingEl);
+  activeSlot = 'ring';
+  hookIdx = 0;
+  refIdx = 0;
+  const ringTree = lastRingEl.type(lastRingEl.props);
+  assert.equal(findAll(ringTree, n => n.props?.['data-testid'] === 'agy-export-md-trigger').length, 0);
+  const statsDetailsEl = findAll(ringTree, n => n.props?.['data-testid'] === 'agy-stats-popup')[0].children[0];
+  const statsTree = renderSlot('stats-282', statsDetailsEl);
+  assert.equal(findAll(statsTree, n => n.props?.['data-testid'] === 'agy-export-md-trigger').length, 0);
+  assert.equal(findAll(statsTree, n => n.props?.['data-testid'] === 'agy-export-md-panel').length, 0);
+
+  // 2. Conversation context menu injects Copy Conversation Path after Copy ID, plus Fork and Export Markdown before Split
+  const menuItems = p.context.lHc('conv-282', {});
+  assert.deepEqual(
+    Array.from(menuItems, item => item.id),
+    ['rename', 'copy-cascade-id', 'agy-copy-conversation-path', 'agy-native-fork', 'agy-native-export-md', 'split', 'archive']
+  );
+  const pathItem = menuItems.find(item => item.id === 'agy-copy-conversation-path');
+  assert.equal(pathItem.label, '复制对话路径');
+  assert.equal(pathItem.testId, 'agy-copy-conversation-path-menu-item');
+  await pathItem.onClick();
+  assert.equal(clipboardWrites.shift(), '/home/test/brain/conv-282/transcript.jsonl');
+  const exportItem = menuItems.find(item => item.id === 'agy-native-export-md');
+  assert.equal(exportItem.label, '导出 Markdown');
+  assert.equal(exportItem.testId, 'agy-export-markdown-menu-item');
+  assert.equal(exportItem.icon.props.name, 'download');
+
+  // Still available on archived conversations (even though fork is omitted)
+  const archivedItems = p.context.lHc('conv-282', { isArchived: true });
+  assert.deepEqual(
+    Array.from(archivedItems, item => item.id),
+    ['rename', 'copy-cascade-id', 'agy-copy-conversation-path', 'agy-native-export-md', 'split', 'archive']
+  );
+
+  // Still available when responseBranch is off
+  await envRef.change({ responseBranch: false });
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(
+    Array.from(p.context.lHc('conv-282', {}), item => item.id),
+    ['rename', 'copy-cascade-id', 'agy-copy-conversation-path', 'agy-native-export-md', 'split', 'archive']
+  );
+
+  // 3. Clicking context menu entry mounts ExportMarkdownModal with title & both options unchecked by default
+  exportItem.onClick();
+  assert.equal(exportModalMounted, true);
+  assert.ok(exportModalEl);
+  let modalTree = renderSlot('export-modal', exportModalEl);
+  const panel = findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-panel')[0];
+  assert.ok(panel);
+  assert.equal(collectText(findAll(panel, n => n.props?.['data-testid'] === 'agy-export-md-conv-title')[0]), 'Markdown Export Demo');
+  assert.equal(forbiddenDot.test(collectText(panel)), false);
+  assert.ok(collectText(panel).includes('附带工具调用摘要与轮次统计'));
+  assert.ok(collectText(panel).includes('包含思考过程 (Thinking)'));
+  const optTools = findAll(panel, n => n.props?.['data-testid'] === 'agy-export-opt-tools')[0];
+  const optThinking = findAll(panel, n => n.props?.['data-testid'] === 'agy-export-opt-thinking')[0];
+  assert.equal(optTools.props.checked, false);
+  assert.equal(optThinking.props.checked, false);
+
+  // 4. Toggle both options and click Download .md -> invokes RPC, downloads Blob, revokes URL, shows 已导出, then auto-dismisses
+  optTools.props.onChange({ target: { checked: true } });
+  optThinking.props.onChange({ target: { checked: true } });
+  modalTree = renderSlot('export-modal', exportModalEl);
+  assert.equal(findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-opt-tools')[0].props.checked, true);
+  assert.equal(findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-opt-thinking')[0].props.checked, true);
+
+  const downloadBtn = findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-download')[0];
+  assert.equal(collectText(downloadBtn), '下载 .md');
+  downloadBtn.props.onClick();
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+
+  assert.equal(exportRequests.length, 1);
+  assert.equal(exportRequests[0].conversationId, 'conv-282');
+  assert.equal(exportRequests[0].includeTools, true);
+  assert.equal(exportRequests[0].includeThinking, true);
+  assert.equal(exportRequests[0].title, 'Markdown Export Demo');
+  assert.equal(createdBlobs.length, 1);
+  assert.equal(createdBlobs[0].type, 'text/markdown;charset=utf-8');
+  assert.equal(downloadedLinks.length, 1);
+  assert.equal(downloadedLinks[0].download, 'Markdown-Export-Demo-20260503-0907.md');
+  assert.equal(downloadedLinks[0].clicked, true);
+  assert.equal(downloadedLinks[0].removed, true);
+  const revokeTimer = scheduledTimers.find(item => item.ms === 1500 && !item.cleared);
+  assert.ok(revokeTimer);
+  revokeTimer.fn();
+  assert.equal(revokedUrls.length, 1);
+  assert.equal(revokedUrls[0], downloadedLinks[0].href);
+
+  modalTree = renderSlot('export-modal', exportModalEl);
+  assert.equal(collectText(findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-download')[0]), '已导出');
+  const downloadCloseTimer = scheduledTimers.find(item => item.ms === 450 && !item.cleared);
+  assert.ok(downloadCloseTimer);
+  downloadCloseTimer.fn();
+  assert.equal(exportModalMounted, false);
+
+  // 5. Re-open, check thinking only, click Copy Markdown -> writes clipboard, shows 已复制, then auto-dismisses
+  p.context.lHc('conv-282', {}).find(item => item.id === 'agy-native-export-md').onClick();
+  assert.equal(exportModalMounted, true);
+  modalTree = renderSlot('export-modal', exportModalEl);
+  findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-opt-thinking')[0].props.onChange({ target: { checked: true } });
+  modalTree = renderSlot('export-modal', exportModalEl);
+  const copyBtn = findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-copy')[0];
+  assert.equal(collectText(copyBtn), '复制 Markdown');
+  copyBtn.props.onClick();
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+
+  assert.equal(exportRequests.length, 2);
+  assert.equal(exportRequests[1].includeTools, false);
+  assert.equal(exportRequests[1].includeThinking, true);
+  assert.equal(clipboardWrites.length, 1);
+  assert.ok(clipboardWrites[0].includes('# Markdown Export Demo'));
+  modalTree = renderSlot('export-modal', exportModalEl);
+  assert.equal(collectText(findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-copy')[0]), '已复制');
+  const copyCloseTimer = scheduledTimers.filter(item => item.ms === 450 && !item.cleared).at(-1);
+  assert.ok(copyCloseTimer);
+  copyCloseTimer.fn();
+  assert.equal(exportModalMounted, false);
+
+  // 6. Graceful error state keeps modal open so user can read the error
+  p.context.lHc('conv-282', {}).find(item => item.id === 'agy-native-export-md').onClick();
+  assert.equal(exportModalMounted, true);
+  modalTree = renderSlot('export-modal', exportModalEl);
+  const closeTimersBeforeError = scheduledTimers.filter(item => item.ms === 450).length;
+  exportReplyMode = 'empty';
+  findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-download')[0].props.onClick();
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  modalTree = renderSlot('export-modal', exportModalEl);
+  const errEl = findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-error')[0];
+  assert.ok(errEl);
+  assert.equal(collectText(errEl), '当前会话暂无可导出的内容');
+  assert.equal(exportModalMounted, true);
+  assert.equal(scheduledTimers.filter(item => item.ms === 450).length, closeTimersBeforeError);
+
+  // 7. English localization & close button, backdrop click, Escape key, and dispose cleanup
+  await envRef.change({ language: 'en' });
+  await new Promise(r => setImmediate(r));
+  assert.equal(p.context.lHc('conv-282', {}).find(item => item.id === 'agy-native-export-md').label, 'Export Markdown');
+  modalTree = renderSlot('export-modal', exportModalEl);
+  const enPanel = findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-panel')[0];
+  const enPanelText = collectText(enPanel);
+  assert.ok(enPanelText.includes('Export Markdown'));
+  assert.ok(enPanelText.includes('Include tool summaries & turn stats'));
+  assert.ok(enPanelText.includes('Include thinking process'));
+  assert.ok(enPanelText.includes('Download .md'));
+  assert.ok(enPanelText.includes('Copy Markdown'));
+  assert.equal(forbiddenDot.test(enPanelText), false);
+
+  // Close via close button
+  findAll(enPanel, n => n.props?.['data-testid'] === 'agy-export-md-close')[0].props.onClick();
+  assert.equal(exportModalMounted, false);
+  assert.equal(keyListeners.size, 0);
+
+  // Re-open and close via backdrop click
+  p.context.lHc('conv-282', {}).find(item => item.id === 'agy-native-export-md').onClick();
+  assert.equal(exportModalMounted, true);
+  modalTree = renderSlot('export-modal', exportModalEl);
+  const backdrop = findAll(modalTree, n => n.props?.['data-testid'] === 'agy-export-md-backdrop')[0];
+  backdrop.props.onClick({ target: backdrop, currentTarget: backdrop });
+  assert.equal(exportModalMounted, false);
+
+  // Re-open and close via Escape key
+  p.context.lHc('conv-282', {}).find(item => item.id === 'agy-native-export-md').onClick();
+  assert.equal(exportModalMounted, true);
+  renderSlot('export-modal', exportModalEl);
+  assert.equal(keyListeners.size, 1);
+  for (const fn of [...keyListeners]) fn({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+  assert.equal(exportModalMounted, false);
+  assert.equal(keyListeners.size, 0);
+
+  // Dispose unmounts open modal cleanly
+  p.context.lHc('conv-282', {}).find(item => item.id === 'agy-native-export-md').onClick();
+  assert.equal(exportModalMounted, true);
+  const unmountsBeforeDispose = exportModalUnmounts;
+  p.context.__agyPowertools.dispose();
+  assert.equal(exportModalMounted, false);
+  assert.equal(exportModalUnmounts, unmountsBeforeDispose + 1);
+});
+
+test('auth route discovers a saved previous account without initiating a switch', async () => {
+  const p = page(true);
+  const requests = [];
+  const account = { id: 'previous', email: 'previous@example.com' };
+  let mounted, panelsEnv;
+  let email = '';
+  p.context.location.pathname = '/onboarding';
+  p.context.__agyInitialSettings = { enabled: true, multiAccount: true };
+  p.context.__agyNativeAdapter.installPage = () => true;
+  p.context.__agyNativeAdapter.wrap = el => el;
+  p.context.__agyNativeAdapter.capabilities = () => ({ email });
+  p.context.React.createElement = (type, props, ...children) => ({ type, props, children });
+  p.context.ReactDOM.createRoot = mount => ({ render(tree) {
+    if (mount.dataset.agyPowertoolsRoot === 'previous-account') mounted = tree;
+  }, unmount() { if (mount.dataset.agyPowertoolsRoot === 'previous-account') mounted = null; } });
+  const Recovery = () => null;
+  p.context.__agyPanels = value => {
+    panelsEnv = value;
+    return { Page: () => null, PreviousAccountRecovery: Recovery, dispose() {} };
+  };
+  p.document.body.insertBefore = child => { child.isConnected = true; child.nextSibling = null; };
+  p.context.__agyPowertoolsHost = raw => {
+    const req = JSON.parse(raw);
+    requests.push(req.method);
+    const result = req.method === 'accounts.previousWorking' ? { account }
+      : req.method === 'accounts.restorePrevious' ? { ok: true } : p.context.__agyInitialSettings;
+    queueMicrotask(() => p.context.__agyPowertoolsReceive(req.id, result));
+  };
+  vm.runInContext(source, p.context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(mounted?.type, Recovery);
+  assert.equal(mounted.props.account.id, account.id);
+  assert.equal(requests.filter(method => method === 'accounts.previousWorking').length, 1);
+  assert.equal(requests.some(method => ['accounts.switch', 'accounts.restorePrevious'].includes(method)), false);
+  await panelsEnv.switchAccount(account.id, { restorePrevious: true });
+  assert.equal(requests.filter(method => method === 'accounts.restorePrevious').length, 1);
+  assert.equal(requests.includes('accounts.switch'), false);
+  email = account.email;
+  await panelsEnv.change({ language: 'en' });
+  assert.equal(mounted, null);
+  p.context.__agyPowertools.dispose();
 });
