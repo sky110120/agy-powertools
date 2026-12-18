@@ -318,6 +318,24 @@ The extensions below are maintained and published independently by community aut
 
 ## Changelog
 
+### v2.20.9
+
+**Features**
+- **i18n** Raise the custom translation dictionary limit to 5000 entries and log a truncation warning when exceeded (#708, PR #711)
+- **plugins** Add Chat Images (conversation media and file wall preview with message jump) to the community companion extension directory (PR #703)
+
+**Bug Fixes**
+- **compat** Show a floating fallback notice card in the bottom-right corner of the main window when a client upgrade breaks compatibility, with update checks, one-click install and collapsible diagnostic details (#704, PR #710)
+- **update** Defer failed host-managed background service recovery to a detached worker with retry backoff and limits, avoiding repeated relaunches or stale rollback confusion (#693, PR #695)
+- **windows** Support on-demand administrator elevation handoff when relaunching an elevated Antigravity client (#706, PR #707)
+- **native** Always use chunked fallback when reading local frontend resources fails, expose debug port reachability in health diagnostics and bypass leaked environment proxies on loopback requests (#649)
+- **accounts** Fall back to raw secret bytes on Linux keyrings when UTF-8 decoding fails during credential lookup (#701, PR #705)
+- **accounts** Pass account quota groups when checking model availability so cross-group model eligibility is evaluated accurately (PR #700)
+- **ui** Detect companion plugin panels in the right auxiliary pane and exclude them from sibling tab switching to avoid unintended occlusion (#691, PR #696)
+- **composer** Allow auto-attaching pasted text up to 1 MB as a `.txt` attachment in SSH remote windows (#713, PR #716)
+- **proxy** Support multi-wildcard `*.` and leading-dot domain patterns in proxy bypass rules (PR #699)
+- **plugins** Separate single-turn latest context usage from cumulative session totals for companion extensions (#697, PR #698)
+
 ### v2.20.8
 
 **Features**
@@ -344,6 +362,9 @@ The extensions below are maintained and published independently by community aut
 - **stability** Stop repeatedly reinjecting the UI script after a compatibility failure, preventing client memory from growing or crashing when the plugin cannot load (#661, PR #662)
 - **perf** Pause composer glow-border rendering when collapsed, scrolled offscreen or unfocused, and honor the configured animation frame rate to reduce GPU usage (#625)
 
+<details>
+<summary>v2.20.6 / v2.20.0</summary>
+
 ### v2.20.6
 
 **Features**
@@ -358,9 +379,6 @@ The extensions below are maintained and published independently by community aut
 - **i18n** Apply custom dictionary overrides (`custom-i18n.json`) to home screen greetings and prompt suggestions (#614)
 - **windows** Fix process detection when the Windows username contains non-ASCII characters or parentheses (#606, #615)
 - **privacy** Redact Basic authentication headers and secret access keys in logs and transcripts (#570, #571)
-
-<details>
-<summary>v2.20.5 / v2.20.0</summary>
 
 ### v2.20.5
 

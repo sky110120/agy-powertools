@@ -318,6 +318,24 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 ## Historique des versions
 
+### v2.20.9
+
+**Nouveautés**
+- **i18n** Porter la limite du dictionnaire de traduction personnalisé à 5000 entrées et journaliser un avertissement en cas de troncature (#708, PR #711)
+- **plugins** Ajouter Chat Images (mur de médias et fichiers de conversation avec aperçu et saut au message) au répertoire des extensions communautaires (PR #703)
+
+**Corrections**
+- **compat** Afficher une carte d’avis autonome en bas à droite de la fenêtre principale en cas d’incompatibilité après mise à jour, avec vérification, installation en un clic et diagnostics repliables (#704, PR #710)
+- **update** Reporter la récupération d’un service géré par l’hôte vers un processus détaché avec délai progressif et limite d’essais afin d’éviter les relances en boucle ou les anciens retours arrière (#693, PR #695)
+- **windows** Prendre en charge l’élévation administrateur à la demande lors du redémarrage d’un client Antigravity exécuté en mode élevé (#706, PR #707)
+- **native** Toujours utiliser la lecture par blocs si le chargement local des ressources échoue, exposer l’accessibilité du port de débogage et ignorer les proxies d’environnement sur les requêtes locales (#649)
+- **accounts** Revenir à la lecture brute des octets sur le trousseau Linux lorsqu’un décodage UTF-8 échoue lors de la lecture des identifiants (#701, PR #705)
+- **accounts** Transmettre les groupes de quota du compte lors de la vérification des modèles afin d’éviter les erreurs d’éligibilité entre groupes (PR #700)
+- **ui** Détecter les panneaux d’extensions compagnon dans le volet auxiliaire droit et les exclure du basculement d’onglets voisin pour éviter toute obstruction (#691, PR #696)
+- **composer** Autoriser la mise en pièce jointe `.txt` automatique des textes collés jusqu’à 1 Mo dans les fenêtres SSH distantes (#713, PR #716)
+- **proxy** Prendre en charge les règles de contournement proxy multi-jokers `*.` et les domaines commençant par un point (PR #699)
+- **plugins** Séparer l’utilisation de contexte du dernier tour du cumul de session pour les extensions compagnon (#697, PR #698)
+
 ### v2.20.8
 
 **Nouveautés**
@@ -344,6 +362,9 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **stability** Arrête la réinjection répétée du script d'interface après une erreur de compatibilité afin d'éviter la hausse continue de la mémoire ou les plantages (#661, PR #662)
 - **perf** Met en pause le rendu du cadre lumineux lorsqu'il est replié, hors écran ou sans focus, et respecte la cadence d'animation configurée pour réduire la charge GPU (#625)
 
+<details>
+<summary>v2.20.6 / v2.20.0</summary>
+
 ### v2.20.6
 
 **Nouveautés**
@@ -358,9 +379,6 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **i18n** Appliquer le dictionnaire personnalisé (`custom-i18n.json`) aux messages d'accueil et suggestions de la page d'accueil (#614)
 - **windows** Corriger la détection des processus lorsque le nom d'utilisateur Windows contient des caractères non ASCII ou des parenthèses (#606, #615)
 - **privacy** Masquer les en-têtes d'authentification Basic et les clés secrètes d'accès (#570, #571)
-
-<details>
-<summary>v2.20.5 / v2.20.0</summary>
 
 ### v2.20.5
 

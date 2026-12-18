@@ -318,6 +318,24 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 
 ## Changelog
 
+### v2.20.9
+
+**Neue Funktionen**
+- **i18n** Limit für eigene Übersetzungswörterbücher auf 5000 Einträge erhöht und Kürzungswarnung bei Überschreitung ergänzt (#708, PR #711)
+- **plugins** Chat Images (Medien- und Dateiübersicht im Chat mit Vorschau und Nachrichtensprung) zum Verzeichnis für Community-Erweiterungen hinzugefügt (PR #703)
+
+**Fehlerbehebungen**
+- **compat** Eigenständige Hinweiskarte unten rechts im Hauptfenster bei Kompatibilitätsfehlern nach Client-Updates anzeigen, inklusive Update-Prüfung, Ein-Klick-Installation und ausklappbarer Diagnose (#704, PR #710)
+- **update** Fehlgeschlagene Wiederherstellungen hostverwalteter Hintergrunddienste an einen getrennten Prozess mit Wartezeit und Versuchslimit auslagern, um Neustartschleifen und veraltete Rollback-Status zu vermeiden (#693, PR #695)
+- **windows** Bedarfsgerechte Administrator-Übergabe beim Neustart eines erhöht gestarteten Antigravity-Clients unterstützen (#706, PR #707)
+- **native** Bei fehlgeschlagenem lokalem Ressourcenlesen immer blockweise nachladen, Port-Erreichbarkeit in der Diagnose melden und durchgesickerte Umgebungs-Proxys für lokale Loopback-Anfragen umgehen (#649)
+- **accounts** Beim Lesen aus dem Linux-Schlüsselbund bei UTF-8-Dekodierungsfehlern automatisch auf rohe Byte-Anmeldedaten zurückfallen (#701, PR #705)
+- **accounts** Kontingentgruppen des Kontos bei der Modellverfügbarkeitsprüfung berücksichtigen, um Fehleinschätzungen zwischen Gruppen zu beheben (PR #700)
+- **ui** Begleit-Plugin-Panels im rechten Zusatzbereich erkennen und vom benachbarten Tab-Wechsel ausschließen, um unbeabsichtigtes Verdecken zu verhindern (#691, PR #696)
+- **composer** Automatisches Anhängen von eingefügtem Text bis 1 MB als `.txt`-Datei auch in SSH-Remote-Fenstern erlauben (#713, PR #716)
+- **proxy** Mehrere Platzhalter in `*.`-Regeln und Domains mit führendem Punkt in Proxy-Ausnahmen unterstützen (PR #699)
+- **plugins** Aktuelle Einzelrunden-Kontextnutzung und kumulierte Sitzungswerte für Begleit-Erweiterungen getrennt melden (#697, PR #698)
+
 ### v2.20.8
 
 **Neue Funktionen**
@@ -344,6 +362,9 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 - **stability** Wiederholtes Nachladen des Oberflächenskripts nach Kompatibilitätsfehlern gestoppt, um steigenden Speicherverbrauch und Abstürze zu vermeiden (#661, PR #662)
 - **perf** Leuchtrahmen im Eingabefeld pausiert beim Einklappen, außerhalb des Sichtbereichs oder ohne Fokus und hält die eingestellte Bildrate zur GPU-Entlastung ein (#625)
 
+<details>
+<summary>v2.20.6 / v2.20.0</summary>
+
 ### v2.20.6
 
 **Neue Funktionen**
@@ -358,9 +379,6 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 - **i18n** Wendet eigene Übersetzungen (`custom-i18n.json`) nun auch auf Begrüßungen und Vorschläge der Startseite an (#614)
 - **windows** Behebt die Prozesserkennung, wenn der Windows-Benutzername Nicht-ASCII-Zeichen oder Klammern enthält (#606, #615)
 - **privacy** Schwärzt Basic-Authentifizierungsheader und geheime Zugriffsschlüssel (#570, #571)
-
-<details>
-<summary>v2.20.5 / v2.20.0</summary>
 
 ### v2.20.5
 

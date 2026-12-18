@@ -318,6 +318,24 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 
 ## Lịch sử phiên bản
 
+### v2.20.9
+
+**Tính năng mới**
+- **i18n** Nâng giới hạn từ điển dịch tùy chỉnh lên 5000 mục và ghi cảnh báo khi bị cắt bớt (#708, PR #711)
+- **plugins** Thêm Chat Images (tường ảnh và tệp trong cuộc trò chuyện kèm xem trước và nhảy tới tin nhắn) vào danh mục tiện ích đồng hành cộng đồng (PR #703)
+
+**Sửa lỗi**
+- **compat** Hiển thị thẻ thông báo độc lập ở góc dưới bên phải cửa sổ chính khi bản cập nhật gây mất tương thích, hỗ trợ kiểm tra, cài đặt một chạm và chi tiết chẩn đoán thu gọn được (#704, PR #710)
+- **update** Chuyển việc khôi phục dịch vụ nền do máy chủ quản lý khi cập nhật lỗi sang tiến trình tách biệt có giãn cách và giới hạn số lần thử, tránh khởi chạy lặp lại hoặc nhầm trạng thái hoàn tác cũ (#693, PR #695)
+- **windows** Hỗ trợ nâng quyền quản trị theo yêu cầu khi khởi động lại ứng dụng Antigravity đang chạy với quyền quản trị (#706, PR #707)
+- **native** Luôn chuyển sang đọc phân mảnh khi đọc trực tiếp tài nguyên giao diện cục bộ thất bại, bổ sung trạng thái kết nối cổng gỡ lỗi trong chẩn đoán và bỏ qua proxy biến môi trường rò rỉ trên kết nối cục bộ (#649)
+- **accounts** Tự động chuyển sang đọc byte thô trên chuỗi khóa Linux khi giải mã UTF-8 gặp lỗi lúc tra cứu thông tin đăng nhập (#701, PR #705)
+- **accounts** Truyền nhóm hạn mức của tài khoản khi kiểm tra khả năng hỗ trợ mô hình để tránh nhận định sai giữa các nhóm (PR #700)
+- **ui** Nhận diện bảng điều khiển tiện ích đồng hành ở khung phụ bên phải và loại khỏi danh sách chuyển tab lân cận để tránh che khuất ngoài ý muốn (#691, PR #696)
+- **composer** Cho phép tự động đính kèm văn bản dán tối đa 1 MB thành tệp `.txt` trong cửa sổ SSH từ xa (#713, PR #716)
+- **proxy** Hỗ trợ mẫu nhiều ký tự đại diện `*.` và tên miền bắt đầu bằng dấu chấm trong quy tắc bỏ qua proxy (PR #699)
+- **plugins** Tách riêng dung lượng ngữ cảnh của lượt gần nhất khỏi tổng tích lũy cả phiên cho các tiện ích đồng hành (#697, PR #698)
+
 ### v2.20.8
 
 **Tính năng mới**
@@ -344,6 +362,9 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 - **stability** Dừng nạp lại kịch bản giao diện liên tục khi gặp lỗi tương thích, tránh tình trạng bộ nhớ tăng dần hoặc ứng dụng bị thoát đột ngột (#661, PR #662)
 - **perf** Tạm dừng vẽ viền sáng khung nhập khi thu gọn, cuộn ra khỏi màn hình hoặc mất tiêu điểm, đồng thời tuân thủ tốc độ khung hình đã cấu hình để giảm tải GPU (#625)
 
+<details>
+<summary>v2.20.6 / v2.20.0</summary>
+
 ### v2.20.6
 
 **Tính năng mới**
@@ -358,9 +379,6 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 - **i18n** Áp dụng từ điển tùy chỉnh (`custom-i18n.json`) cho lời chào và gợi ý trên màn hình chính (#614)
 - **windows** Sửa lỗi phát hiện tiến trình khi tên người dùng Windows chứa ký tự không phải ASCII hoặc dấu ngoặc (#606, #615)
 - **privacy** Che giấu thêm tiêu đề xác thực Basic và khóa truy cập bí mật (#570, #571)
-
-<details>
-<summary>v2.20.5 / v2.20.0</summary>
 
 ### v2.20.5
 
