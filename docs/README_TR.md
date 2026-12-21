@@ -318,6 +318,48 @@ Aşağıdaki uzantılar topluluk yazarları tarafından bağımsız olarak geli�
 
 ## Sürüm Notları
 
+### v2.20.14
+
+**Yeni Özellikler**
+- **remote-control** Tek pencereli Remote Control (`rc~`) oturumları için SSH kurulumu olmadan canlı bağlam halkası, üretim hızı, TTFT, Genel Bakış tur detayları, görev ilerlemesi ve alt ajan istatistikleri eklendi (#777)
+- **subagents** Arka planda çalışan veya yanıt bekleyen harici alt ajanlar giriş kutusu üstündeki tek satırlık çubukta gösterilir, tek tıkla canlı çıktıyı açar ve giriş ışığıyla eşzamanlı çalışır (#772, #778)
+- **context** Bağlam Hedefi varsayılan ayarına ve sohbet içi geçiş çubuğuna 400K seçeneği eklendi (#780)
+- **providers** OpenCode Go isteklerine yalıtılmış oturum başlıkları eklenerek sağlayıcı hız sınırı redleri önlendi (#527, #783)
+
+**Hata Düzeltmeleri**
+- **remote-control** Tilde içeren Remote Control (`rc~`) sohbet kimliklerinde kenar çubuğu ışığı, giriş ışığı, üzerine gelme önizlemesi, ön yükleme, dallanma ve taslak ayrımının bozulması düzeltildi (PR #776)
+- **sidebar** Kenar çubuğu çalışma ışığı ve izleme grubunun çizim yükü ile durum önbelleği iyileştirilerek CPU ve GPU kullanımı belirgin biçimde düşürüldü (#785)
+- **install** Windows kullanıcı klasörü ASCII dışı gerçek bir dizine bağlanan dizin bağlantısı olduğunda kurulum ve uygulama içi güncellemenin başarısız olması düzeltildi (#779)
+- **wsl** WSL2 ortamında Windows kullanıcı adı ASCII dışı karakter içerdiğinde hata ayıklama bağlantı noktası yolunun çözülememesi düzeltildi (PR #781)
+- **i18n** 13 dilin tamamında "Message from parent agent" sabit çevirisi düzeltildi (#784)
+
+### v2.20.13
+
+**Hata Düzeltmeleri**
+- **models** Eski "Gemini 4 X" ve güncel "Gemini X" model adları Özet, İstekler, Fiyatlar ve filtrelerde tek bir model altında birleştirildi (#771, PR #775)
+
+### v2.20.12
+
+**Yeni Özellikler**
+- **sidebar** Sohbetleri veya projeleri arşivlemeden önce onay penceresi gösterme seçeneği eklendi (varsayılan kapalı, yanlışlıkla arşivlemeyi önlemek için odak İptal düğmesinde başlar) (PR #768)
+- **plugins** Topluluk yardımcı eklenti dizinine Delete Guard (Turbo modu için iki katmanlı silme koruması, şu an Windows x64) eklendi (PR #773)
+
+**Hata Düzeltmeleri**
+- **pricing** Google AI Studio fiyat sayfasının yeni tablo biçimi desteklenerek Stable kanalında fiyat yenileme hatası giderildi (PR #765)
+- **webdav** WSL altında WebDAV parolasının Windows Kimlik Bilgisi Yöneticisine kaydedilememesi sorunu giderildi (#767, PR #769)
+
+<details>
+<summary>v2.20.11 / v2.20.0</summary>
+
+### v2.20.11
+
+**Hata Düzeltmeleri**
+- **pricing** Antigravity 2.42.0 sürümündeki "4" içermeyen Gemini model adları ve yerleşik Gemini Helium resmi taban fiyatı desteklenerek boş maliyet ve duran kota bütçesi hesabı düzeltildi (#763, PR #762)
+- **routing** "4" içermeyen Gemini görünen adları eşleşen yanıt modelleriyle birlikte tanınarak hatalı çapraz aile uyarıları giderildi (#761, PR #762)
+- **accounts** Aynı eşleştirme ücretsiz hesap korumalarına ve hesap model uyumluluk kontrollerine uygulandı (PR #762)
+- **hooks** Harici alt ajanlar kapalıyken uyandırma kancası otomatik devre dışı bırakılarak normal MCP çağrılarındaki gereksiz Node başlatmaları önlendi (#757)
+- **i18n** Antigravity 2.42.0 resmi çok dilli çalışma süresi etiketleri ve kenar çubuğu yerel bilgisayar alt başlığı gizleme desteği eklendi
+
 ### v2.20.10
 
 **Yeni Özellikler**
@@ -366,9 +408,6 @@ Aşağıdaki uzantılar topluluk yazarları tarafından bağımsız olarak geli�
 - **sync** Çok cihazlı eşitlemede özel dış ACP dizini filtrelemesi, elle yenileme bekleme süresi, kapatma/bağlanma yarışı ve Windows güncelleme dizin temizleme hatası düzeltildi (#682, PR #685)
 - **i18n** Çince worktree ve sohbet menüsü etiketleri netleştirildi, İngilizce arayüz metinleri, yedek metinler ve çoğul biçimler iyileştirildi (PR #641, PR #642)
 - **perf** Bağlantısı kopan süre ölçüm düğümleri temizlendi ve uzun sohbetlerde takılma ile bellek artışını azaltmak için sık sohbet yenilemeleri birleştirildi (#678)
-
-<details>
-<summary>v2.20.7 / v2.20.0</summary>
 
 ### v2.20.7
 

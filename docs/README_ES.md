@@ -318,6 +318,48 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 
 ## Registro de cambios
 
+### v2.20.14
+
+**Novedades**
+- **remote-control** Telemetría en vivo para conversaciones Remote Control (`rc~`) en ventana única sin configurar SSH: anillo de contexto, velocidad, TTFT, detalles por turno, progreso y estadísticas de subagentes (#777)
+- **subagents** Mostrar subagentes externos activos o esperando respuesta en la barra superior de una sola línea del cuadro de entrada con acceso directo a la salida en vivo y sincronización del haz de actividad (#772, #778)
+- **context** Nuevo nivel 400K en el ajuste de Objetivo de contexto y en el selector por conversación (#780)
+- **providers** Añadir cabeceras de sesión aisladas en solicitudes de OpenCode Go para evitar rechazos por límite de tasa (#527, #783)
+
+**Correcciones**
+- **remote-control** Corregir fallos en el haz lateral, haz del cuadro de entrada, vista previa al pasar el cursor, precarga, bifurcación y borradores en IDs Remote Control (`rc~`) con virgulilla (PR #776)
+- **sidebar** Optimizar el renderizado y la caché de estado del haz lateral y del grupo de monitoreo para reducir notablemente el uso de CPU y GPU (#785)
+- **install** Permitir instalar y actualizar en Windows cuando el perfil de usuario es una unión o enlace simbólico a una carpeta real con caracteres no ASCII (#779)
+- **wsl** Corregir la detección del puerto de depuración en WSL2 cuando el nombre de usuario de Windows contiene caracteres no ASCII (PR #781)
+- **i18n** Corregir la traducción estática de «Message from parent agent» en los 13 idiomas (#784)
+
+### v2.20.13
+
+**Correcciones**
+- **models** Se unificaron los nombres antiguos "Gemini 4 X" y actuales "Gemini X" en un solo modelo en Resumen, Solicitudes, Precios y filtros (#771, PR #775)
+
+### v2.20.12
+
+**Novedades**
+- **sidebar** Se agregó una opción de diálogo de confirmación antes de archivar conversaciones o proyectos (desactivada por defecto, con el foco inicial en Cancelar) (PR #768)
+- **plugins** Se agregó Delete Guard (protección en dos capas contra borrados accidentales en modo Turbo, actualmente Windows x64) al directorio de extensiones comunitarias (PR #773)
+
+**Correcciones**
+- **pricing** Compatibilidad con el nuevo formato de tablas de la página de precios de Google AI Studio para restablecer la actualización de precios en Stable (PR #765)
+- **webdav** Se corrigió el guardado de contraseñas WebDAV en WSL para usar correctamente el Administrador de credenciales de Windows (#767, PR #769)
+
+<details>
+<summary>v2.20.11 / v2.20.0</summary>
+
+### v2.20.11
+
+**Correcciones**
+- **pricing** Compatibilidad con nombres de modelos Gemini sin «4» de Antigravity 2.42.0 y tarifa base oficial integrada para Gemini Helium, corrigiendo costos vacíos y estimaciones de cuota bloqueadas (#763, PR #762)
+- **routing** Reconocimiento de nombres Gemini sin «4» junto con sus modelos de respuesta reales para evitar falsos avisos de familia cruzada (#761, PR #762)
+- **accounts** Aplicación de la misma correspondencia a los controles de nivel gratuito y compatibilidad de modelos por cuenta (PR #762)
+- **hooks** Desactivación automática del gancho de activación cuando los subagentes externos están apagados para evitar iniciar Node en llamadas MCP normales (#757)
+- **i18n** Compatibilidad con las etiquetas oficiales multilingües de Antigravity 2.42.0 para duración de trabajo y ocultación del equipo local en la barra lateral
+
 ### v2.20.10
 
 **Novedades**
@@ -366,9 +408,6 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 - **sync** Corrige el filtrado de directorios ACP externos en la sincronización multidispositivo, los reinicios de enfriamiento al actualizar, condiciones de carrera al desconectar y errores de limpieza en Windows (#682, PR #685)
 - **i18n** Aclara etiquetas chinas confusas en menús de worktree y conversaciones, mejora los textos en inglés y corrige textos de respaldo y plurales (PR #641, PR #642)
 - **perf** Libera nodos de temporización desconectados y agrupa actualizaciones repetidas de la vista de chat para reducir bloqueos y consumo de memoria en chats largos (#678)
-
-<details>
-<summary>v2.20.7 / v2.20.0</summary>
 
 ### v2.20.7
 

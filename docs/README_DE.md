@@ -318,6 +318,48 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 
 ## Changelog
 
+### v2.20.14
+
+**Neue Funktionen**
+- **remote-control** Live-Kontextanzeige, Generierungsgeschwindigkeit, TTFT, Runden-Details in der Übersicht, Aufgabenfortschritt und Sub-Agenten-Statistiken für Remote-Control-Sitzungen (`rc~`) ohne SSH-Einrichtung (#777)
+- **subagents** Aktive und auf Antwort wartende externe Sub-Agenten einzeilig über dem Eingabefeld anzeigen, per Klick direkt öffnen und mit dem Eingabefeld-Leuchtrand koppeln (#772, #778)
+- **context** Neue 400K-Stufe für das Standard-Kontextziel und den Umschalter pro Unterhaltung hinzugefügt (#780)
+- **providers** Isolierte Sitzungs-Header für OpenCode-Go-Anfragen ergänzt, um Anbieter-Ratenlimits zu vermeiden (#527, #783)
+
+**Fehlerbehebungen**
+- **remote-control** Seitenleisten-Leuchtrand, Eingabefeld-Leuchtrand, Hover-Vorschau, Vorabladen, Verzweigen und Entwurfs-Zuordnung bei Remote-Control-IDs (`rc~`) mit Tilde behoben (PR #776)
+- **sidebar** Zeichenaufwand und Status-Caching für Seitenleisten-Leuchtrand und Überwachungsgruppe optimiert, um CPU- und GPU-Last deutlich zu senken (#785)
+- **install** Installation und In-App-Update unter Windows behoben, wenn das Benutzerprofil eine Verzeichnisverbindung zu einem realen Nicht-ASCII-Ordner ist (#779)
+- **wsl** Debug-Port-Erkennung unter WSL2 bei Windows-Benutzernamen mit Nicht-ASCII-Zeichen behoben (PR #781)
+- **i18n** Statische Übersetzungen für „Message from parent agent“ in allen 13 Sprachen korrigiert (#784)
+
+### v2.20.13
+
+**Fehlerbehebungen**
+- **models** Ältere „Gemini 4 X“- und aktuelle „Gemini X“-Modellnamen in Übersicht, Anfragen, Preisen und Filtern zu einem gemeinsamen Eintrag zusammengeführt (#771, PR #775)
+
+### v2.20.12
+
+**Neue Funktionen**
+- **sidebar** Optionalen Bestätigungsdialog vor dem Archivieren von Unterhaltungen oder Projekten hinzugefügt (standardmäßig aus, Fokus standardmäßig auf Abbrechen) (PR #768)
+- **plugins** Delete Guard (zweistufiger Löschschutz für den Turbo-Modus, derzeit Windows x64) im Verzeichnis der Community-Begleiterweiterungen ergänzt (PR #773)
+
+**Fehlerbehebungen**
+- **pricing** Neues Tabellenformat der Google AI Studio Preisseite unterstützt, damit das Aktualisieren der Modellpreise in Stable wieder funktioniert (PR #765)
+- **webdav** Speichern von WebDAV-Passwörtern unter WSL behoben, sodass die Windows-Anmeldeinformationsverwaltung korrekt genutzt wird (#767, PR #769)
+
+<details>
+<summary>v2.20.11 / v2.20.0</summary>
+
+### v2.20.11
+
+**Fehlerbehebungen**
+- **pricing** Unterstützung für Antigravity 2.42.0 Gemini-Modellnamen ohne „4“ sowie integrierte Gemini-Helium-Referenzpreise, wodurch fehlende Kosten und blockierte Kontingentberechnungen behoben werden (#763, PR #762)
+- **routing** Erkennung von Gemini-Anzeigenamen ohne „4“ zusammen mit ihren passenden Antwortmodellen ohne falsche Fremdfamilien-Warnungen (#761, PR #762)
+- **accounts** Übernahme derselben Zuordnung für Free-Tier-Prüfungen und Kontokompatibilität (PR #762)
+- **hooks** Automatische Deaktivierung des Aufwach-Hooks bei abgeschalteten externen Subagenten, um unnötige Node-Starts bei regulären MCP-Aufrufen zu vermeiden (#757)
+- **i18n** Unterstützung der offiziellen mehrsprachigen Antigravity-2.42.0-Labels für Bearbeitungsdauer und das Ausblenden lokaler Rechnernamen in der Seitenleiste
+
 ### v2.20.10
 
 **Neue Funktionen**
@@ -366,9 +408,6 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 - **sync** Behebt Filterfehler bei benutzerdefinierten ACP-Ordnern in der Mehrgeräte-Synchronisierung, Cooldown-Probleme beim Aktualisieren, Verbindungs-Wettläufe und Windows-Bereinigungsfehler bei Updates (#682, PR #685)
 - **i18n** Präzisiert missverständliche chinesische Worktree- und Chat-Menüeinträge, überarbeitet englische Texte und korrigiert Fallbacks sowie Pluralformen (PR #641, PR #642)
 - **perf** Gibt verwaiste Zeitmessungs-Elemente frei und bündelt häufige Chat-Ansichtsaktualisierungen gegen Ruckeln und Speicherzuwachs in langen Chats (#678)
-
-<details>
-<summary>v2.20.7 / v2.20.0</summary>
 
 ### v2.20.7
 
