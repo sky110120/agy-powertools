@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.43%2B-0f172a" height="20" alt="Antigravity 2.33-2.43+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -318,6 +318,41 @@ sh ./install.sh
 
 ## 변경 이력
 
+### v2.20.19
+
+**버그 수정**
+- **translate** 사고가 끝난 뒤 블록 전체가 다시 번역되던 문제 수정. 번역된 단락은 유지하고 빠진 부분만 번역합니다 (#822)
+- **remote-control** 긴 Remote Control 대화에서 컨텍스트, 속도, 사용량이 표시되지 않던 문제 수정. 매우 긴 대화에서는 여전히 표시되지 않을 수 있습니다 (PR #810)
+
+### v2.20.18
+
+**버그 수정**
+- **compat** Antigravity 2.43.0 의 설정 행 구조 변경에 대응해 업데이트 후 호환성 보호로 플러그인이 로드되지 않던 문제를 수정 (#817, #819, PR #812)
+- **i18n** Antigravity 2.42+ / 2.43.0 공식 다국어 UI 에서 사이드바 그룹 스타일 동기화, 우클릭 메뉴, 최종 답변만 복사, 실시간 세션 상태 감지 및 터키어 소요 시간 라벨 인식을 수정 (PR #821)
+
+### v2.20.17
+
+**버그 수정**
+- **overview** 한도를 새로 고치는 동안 현재 주간 집계 구간을 유지해 개요 페이지가 오늘 사용량과 주간 사용량 사이에서 깜박이는 문제 수정
+
+<details>
+<summary>v2.20.16 / v2.20.0</summary>
+
+### v2.20.16
+
+**새 기능**
+- **plugins** 커뮤니티 동반 확장 목록에 Project Style(프로젝트별 색상, 아이콘, 읽지 않음 배지 설정, PR #791) 및 Command Hang Guard(백그라운드 명령 알림 시간 초과를 제한해 무응답 방지, PR #808) 추가
+
+**버그 수정**
+- **settings** 번역 섹션 상단으로 번역 엔진과 대상 언어 선택기를 통합하고 3개 하위 패널의 중복 선택기와 비 AI 엔진의 빈 패널을 제거 (#807)
+- **quota** 같은 주기 내에서 주간 한도 초기화 시각이 미세하게 변동할 때 주기 시작 시각을 잘못 계산하던 문제 수정
+- **accounts** Antigravity 2.40 통합 로그인 토큰 파일 형식을 지원하여 다중 계정 전환과 Remote-SSH 한도 조회 복구 (#655)
+- **sidebar** 완료된 대화와 잔류 서브에이전트의 실행 상태를 정리해 사이드바 실행 효과와 배지가 멈춰 남는 문제 수정 (PR #792)
+- **sidebar** 시작 시 사이드바가 늦게 마운트되면 프로젝트별 최대 표시 대화 수 제한을 다시 적용하도록 수정 (#800, PR #804)
+- **providers** 사용자 지정 공급자 API 키 길이 제한을 512자에서 8192자로 늘리고 손상된 저장 항목을 건너뛸 때 경고를 기록 (#801, PR #802)
+- **intent** 입력 의도 예측에서 Gemini 추론 모델의 출력 토큰 한도를 높여 추론 소진으로 빈 제안이 반환되던 문제 수정 (#795, PR #796)
+- **macos** 이름이 변경되었거나 재패키징된 Antigravity.app을 파일명 외에 앱 식별자로도 인식하도록 수정 (PR #786)
+
 ### v2.20.15
 
 **버그 수정**
@@ -342,9 +377,6 @@ sh ./install.sh
 
 **버그 수정**
 - **models** 기존 "Gemini 4 X"와 현재 "Gemini X" 모델 이름을 하나로 통합하여 개요, 요청, 가격표 및 필터의 중복 표시를 해결 (#771, PR #775)
-
-<details>
-<summary>v2.20.12 / v2.20.0</summary>
 
 ### v2.20.12
 

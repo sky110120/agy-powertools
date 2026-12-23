@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="Licence MIT" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.43%2B-0f172a" height="20" alt="Antigravity 2.33-2.43+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Plateforme" />
   </p>
@@ -318,6 +318,41 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 ## Historique des versions
 
+### v2.20.19
+
+**Corrections**
+- **translate** Correction de la retraduction complète des blocs de réflexion une fois la réflexion terminée. Les paragraphes déjà traduits sont conservés et seuls les manquants sont traduits (#822)
+- **remote-control** Correction de l'absence du contexte, de la vitesse et de l'utilisation dans les longues conversations Remote Control. Ils peuvent encore manquer dans les conversations extrêmement longues (PR #810)
+
+### v2.20.18
+
+**Corrections**
+- **compat** Prise en charge de la nouvelle structure des lignes de paramètres dans Antigravity 2.43.0, corrigeant le blocage de compatibilité qui empêchait le chargement du plugin après la mise à jour (#817, #819, PR #812)
+- **i18n** Compatibilité avec l'interface multilingue officielle d'Antigravity 2.42+ / 2.43.0 pour le style des groupes de la barre latérale, le menu contextuel, la copie de la réponse finale seule, l'état en direct et les libellés de durée en turc (PR #821)
+
+### v2.20.17
+
+**Corrections**
+- **overview** Stabilisation de la fenêtre hebdomadaire active lors de l'actualisation du quota afin d'éviter le clignotement entre l'usage du jour et celui de la semaine sur la vue d'ensemble
+
+<details>
+<summary>v2.20.16 / v2.20.0</summary>
+
+### v2.20.16
+
+**Nouveautés**
+- **plugins** Ajout de Project Style (dégradés, icônes et badges par projet, PR #791) et Command Hang Guard (borne le délai de notification des commandes en arrière-plan pour éviter les blocages silencieux, PR #808) au répertoire des extensions communautaires
+
+**Corrections**
+- **settings** Regroupement du moteur de traduction et de la langue cible en haut de la section Traduction, suppression des menus en double dans les trois sous-panneaux et masquage du tiroir vide hors moteur IA (#807)
+- **quota** Correction du calcul du début de cycle hebdomadaire lorsque l'heure de réinitialisation fluctue légèrement au cours du même cycle
+- **accounts** Prise en charge du format unifié des jetons de connexion Antigravity 2.40 pour le changement de compte et la lecture de quota en Remote-SSH (#655)
+- **sidebar** Suppression des états actifs résiduels des conversations terminées et des sous-agents inactifs afin d'éviter que les indicateurs latéraux ne restent bloqués (PR #792)
+- **sidebar** Nouvelle tentative d'application de la limite de conversations par projet lorsque la barre latérale se monte tardivement au démarrage (#800, PR #804)
+- **providers** Augmentation de la limite de longueur des clés API personnalisées de 512 à 8192 caractères et journalisation d'un avertissement pour les entrées stockées invalides (#801, PR #802)
+- **intent** Augmentation du budget de jetons de sortie des modèles de raisonnement Gemini pour la prédiction d'intention afin d'éviter les suggestions vides (#795, PR #796)
+- **macos** Détection des applications Antigravity renommées ou reconditionnées via leur identifiant d'application et non uniquement par nom de fichier (PR #786)
+
 ### v2.20.15
 
 **Corrections**
@@ -342,9 +377,6 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 **Corrections**
 - **models** Fusion des noms de modèles anciens « Gemini 4 X » et actuels « Gemini X » en une seule entrée dans Aperçu, Requêtes, Tarifs et les filtres (#771, PR #775)
-
-<details>
-<summary>v2.20.12 / v2.20.0</summary>
 
 ### v2.20.12
 

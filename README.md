@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.43%2B-0f172a" height="20" alt="Antigravity 2.33-2.43+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -318,6 +318,41 @@ sh ./install.sh
 
 ## 更新日志
 
+### v2.20.19
+
+**问题修复**
+- **translate** 修复思考结束后整段重新翻译的问题，已译好的段落会保留，只补翻缺少的部分 (#822)
+- **remote-control** 修复较长的远程控制会话不显示上下文、速度与用量的问题；特别长的会话仍可能不显示 (PR #810)
+
+### v2.20.18
+
+**问题修复**
+- **compat** 适配 Antigravity 2.43.0 的设置项结构变更，修复升级后触发兼容保护导致插件无法加载的问题 (#817, #819, PR #812)
+- **i18n** 适配 Antigravity 2.42+ / 2.43.0 官方多语言界面下的侧栏分组样式同步、右键菜单、仅复制最终回答、会话状态读取及土耳其语耗时标签识别 (PR #821)
+
+### v2.20.17
+
+**问题修复**
+- **overview** 修复刷新账号额度时概览页「本轮周限额内用量」短暂闪动、在当天统计与整周统计之间来回切换的问题
+
+<details>
+<summary>v2.20.16 / v2.20.0</summary>
+
+### v2.20.16
+
+**新功能**
+- **plugins** 社区伴生扩展目录新增 Project Style（按项目自定义渐变色、图标与未读徽标，PR #791）与 Command Hang Guard（收紧后台命令通知超时防止长时间静默卡死，PR #808）
+
+**问题修复**
+- **settings** 将翻译分组的「翻译引擎」与「目标语言」统一提到顶部，移除三个子面板中的重复选择器，并在非 AI 引擎下隐藏空的新会话标题子面板 (#807)
+- **quota** 修复上游周限额重置时间轻微波动时误算本轮周限额起始时间的问题
+- **accounts** 适配 Antigravity 2.40 统一登录凭据文件格式，修复新客户端下的多账号切换与 Remote-SSH 额度读取 (#655)
+- **sidebar** 抑制已结束主会话与滞留子智能体的残留运行状态，修复侧栏流光与运行中徽标卡死的问题 (PR #792)
+- **sidebar** 启动后若侧栏稍晚挂载则自动重试应用「每个项目最多显示会话数」，修复重启后数量限制不生效的问题 (#800, PR #804)
+- **providers** 将自定义供应商 API Key 长度上限从 512 提升至 8192 字符，跳过损坏条目时输出告警提示 (#801, PR #802)
+- **intent** 提高 Gemini 推理模型在输入框意图预测中的输出上限，修复思考消耗完额度导致返回空建议的问题 (#795, PR #796)
+- **macos** 通过应用标识符识别改名或重打包的 Antigravity.app，不再仅按文件名匹配 (PR #786)
+
 ### v2.20.15
 
 **问题修复**
@@ -342,9 +377,6 @@ sh ./install.sh
 
 **问题修复**
 - **models** 将旧版「Gemini 4 X」与新版「Gemini X」合并为同一模型统计、筛选与定价，避免概览、请求事件和价格表出现重复模型条目 (#771, PR #775)
-
-<details>
-<summary>v2.20.12 / v2.20.0</summary>
 
 ### v2.20.12
 
