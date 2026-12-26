@@ -318,6 +318,40 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 ## Historique des versions
 
+### v2.20.25
+
+**Corrections**
+- **subagents** Correction des sous-agents terminés qui restaient en attente, voire expiraient en perdant le résultat, parce qu'un programme qu'ils avaient lancé tournait encore
+- **sidebar** Correction du nombre de conversations affichées par projet dans la barre latérale, dont la modification restait sans effet avec Antigravity 2.43 et versions ultérieures (PR #880)
+
+### v2.20.24
+
+**Corrections**
+- **quota** Correction des estimations de quota qui pouvaient rester très surévaluées après le début d'un nouveau cycle ou une restauration en cours de cycle (#885)
+- **updates** Correction du téléchargement des mises à jour via un proxy avec certaines versions de Node.js. Si la mise à jour vers cette version échoue encore, désactivez le proxy et réessayez, ou installez-la manuellement (#886)
+- **proxy** Correction de la connexion via un proxy aux adresses HTTPS saisies sous forme d'adresse IP (#874, PR #876)
+- **subagents** Correction des sous-agents Codex qui affichaient l'utilisation totale d'une exécution comme occupation du contexte, parfois à 100 % (#871)
+
+### v2.20.23
+
+**Corrections**
+- **quota** Correction des estimations de quota très surévaluées ou affichées `-` après une restauration du quota en cours de cycle, comme la réinitialisation de Noël (#862, #865)
+- **quota** Correction des estimations trop élevées lorsque le quota est débité avec quelques minutes de retard, ce qui était pris pour l'utilisation d'un autre appareil (#857)
+- **compatibility** Correction du plugin absent et d'une fausse incompatibilité signalée au démarrage sur les ordinateurs moins puissants (#858)
+- **fonts** Correction d'un blocage possible en faisant glisser la barre de défilement de la liste des polices (#838)
+- **remote-control** Réduction des blocages lors du chargement d'anciens messages dans les conversations d'autres appareils (#845)
+- **progress** Correction d'une ancienne liste de tâches inachevée qui restait affichée après la fin des échanges suivants (#864)
+- **sync** Réduction du trafic vers le dossier de synchronisation ; les historiques volumineux sont synchronisés moins souvent (#850)
+
+<details>
+<summary>v2.20.22 / v2.20.0</summary>
+
+### v2.20.22
+
+**Corrections**
+- **fonts** Correction du blocage de l'application à l'ouverture de la liste des polices lorsque de nombreuses polices sont installées (#838, PR #848)
+- **remote-control** Correction des conversations d'autres appareils qui restaient en chargement et des anciens messages qui échouaient souvent à se charger (#845, PR #849)
+
 ### v2.20.21
 
 **Corrections**
@@ -341,9 +375,6 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 **Corrections**
 - **translate** Correction de la retraduction complète des blocs de réflexion une fois la réflexion terminée. Les paragraphes déjà traduits sont conservés et seuls les manquants sont traduits (#822)
 - **remote-control** Correction de l'absence du contexte, de la vitesse et de l'utilisation dans les longues conversations Remote Control. Ils peuvent encore manquer dans les conversations extrêmement longues (PR #810)
-
-<details>
-<summary>v2.20.18 / v2.20.0</summary>
 
 ### v2.20.18
 
