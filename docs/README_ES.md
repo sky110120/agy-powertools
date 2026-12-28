@@ -318,6 +318,18 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 
 ## Registro de cambios
 
+### v2.20.26
+
+**Novedades**
+- **plugins** Se añade Token Stats, que muestra el desglose del uso de tokens, a la lista de plugins complementarios (PR #895)
+
+**Correcciones**
+- **overview** Se corrige un área invisible pero pulsable que quedaba a la derecha al contraer el resumen fijado con el atajo o el botón (PR #889)
+- **overview** Se corrige el cambio continuo de posición de las tarjetas al usar un plugin complementario que también añade tarjetas al resumen (PR #887)
+- **quota** Se corrige que la estimación de la cuota semanal pudiera quedarse en `-` tras usar la cuota en otro dispositivo (#896)
+- **wsl** Se corrige que el contexto y la velocidad desaparecieran repetidamente en la ventana de Windows cuando otro equipo se conecta a WSL por SSH, o al ejecutar la versión de Linux de Antigravity en WSL (#897)
+- **files** Se indica el motivo cuando no se puede previsualizar un archivo de Office fuera de la carpeta del proyecto actual (#829)
+
 ### v2.20.25
 
 **Correcciones**
@@ -332,6 +344,9 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 - **proxy** Se corrige la conexión a través de un proxy con direcciones HTTPS escritas como dirección IP (#874, PR #876)
 - **subagents** Se corrige que los subagentes de Codex mostraran el uso total de una ejecución como uso del contexto, a veces con un 100 % erróneo (#871)
 
+<details>
+<summary>v2.20.23 / v2.20.0</summary>
+
 ### v2.20.23
 
 **Correcciones**
@@ -342,9 +357,6 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 - **remote-control** Se reducen los bloqueos al cargar mensajes antiguos en conversaciones de otros dispositivos (#845)
 - **progress** Se corrige que una lista de tareas antigua sin terminar siguiera visible tras acabar los turnos posteriores (#864)
 - **sync** Se reduce el tráfico de la carpeta de sincronización; los historiales grandes se sincronizan con menos frecuencia (#850)
-
-<details>
-<summary>v2.20.22 / v2.20.0</summary>
 
 ### v2.20.22
 

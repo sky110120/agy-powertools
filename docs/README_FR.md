@@ -318,6 +318,18 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 ## Historique des versions
 
+### v2.20.26
+
+**Nouveautés**
+- **plugins** Ajout de Token Stats, qui détaille l’utilisation des tokens, à la liste des plugins compagnons (PR #895)
+
+**Corrections**
+- **overview** Correction d’une zone invisible mais cliquable qui restait à droite après avoir replié l’aperçu épinglé avec le raccourci ou le bouton (PR #889)
+- **overview** Correction des cartes qui changeaient sans cesse de position avec un plugin compagnon ajoutant aussi des cartes à l’aperçu (PR #887)
+- **quota** Correction de l’estimation du quota hebdomadaire qui pouvait rester à `-` après une utilisation sur un autre appareil (#896)
+- **wsl** Correction du contexte et de la vitesse qui disparaissaient à répétition dans la fenêtre Windows lorsqu’un autre ordinateur se connecte à WSL en SSH, ou lorsque la version Linux d’Antigravity s’exécute dans WSL (#897)
+- **files** La raison est indiquée lorsqu’un fichier Office situé hors du dossier du projet actuel ne peut pas être prévisualisé (#829)
+
 ### v2.20.25
 
 **Corrections**
@@ -332,6 +344,9 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **proxy** Correction de la connexion via un proxy aux adresses HTTPS saisies sous forme d'adresse IP (#874, PR #876)
 - **subagents** Correction des sous-agents Codex qui affichaient l'utilisation totale d'une exécution comme occupation du contexte, parfois à 100 % (#871)
 
+<details>
+<summary>v2.20.23 / v2.20.0</summary>
+
 ### v2.20.23
 
 **Corrections**
@@ -342,9 +357,6 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **remote-control** Réduction des blocages lors du chargement d'anciens messages dans les conversations d'autres appareils (#845)
 - **progress** Correction d'une ancienne liste de tâches inachevée qui restait affichée après la fin des échanges suivants (#864)
 - **sync** Réduction du trafic vers le dossier de synchronisation ; les historiques volumineux sont synchronisés moins souvent (#850)
-
-<details>
-<summary>v2.20.22 / v2.20.0</summary>
 
 ### v2.20.22
 
