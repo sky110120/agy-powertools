@@ -198,6 +198,13 @@ sh ./install.sh
 
 La réinstallation conserve les paramètres enregistrés et ne ferme pas Antigravity de force. Redémarrez Antigravity une fois votre tâche terminée ; **Powertools** apparaîtra dans la barre latérale gauche. Sous macOS, ouvrir l'application d'origine relance automatiquement une fois le client avec l'option de débogage si nécessaire, ou vous pouvez créer une application de lancement direct dans `~/Applications/Antigravity (Powertools).app` depuis les Paramètres (si elle est épinglée dans le Dock, l'application signée d'origine s'ouvre dans une icône distincte du Dock en raison de la correspondance d'identifiant de paquet macOS ; supprimez ce lanceur à tout moment depuis **Paramètres -> Système** ou en le plaçant dans la Corbeille).
 
+**Si Antigravity ne peut pas se connecter au premier démarrage et que Powertools n’apparaît pas** (sans TUN ni proxy système) : Antigravity désactive les plugins hors ligne. Sous Windows, quittez complètement Antigravity, exécutez cette commande dans PowerShell avec votre port, puis activez le proxy intégré dans les réglages de compte et de réseau de Powertools.
+
+```powershell
+$env:HTTP_PROXY = $env:HTTPS_PROXY = 'http://127.0.0.1:7890'
+Start-Process "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe" -ArgumentList '--proxy-server=http://127.0.0.1:7890'
+```
+
 ### Mises à jour et désinstallation
 
 - **Mises à jour dans l'application** : ouvrez **Powertools -> Paramètres -> À propos -> Vérifier les mises à jour** puis cliquez sur **Installer la mise à jour**. Les paquets sont vérifiés par SHA-256 et restaurés automatiquement en cas d'échec au démarrage.
@@ -318,6 +325,55 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 ## Historique des versions
 
+### v2.20.31
+
+**Corrections**
+- **ai** Correction de la prédiction d’intention et de l’amélioration de prompt qui ne renvoyaient rien lorsque le service d’IA n’accepte que le streaming, ou avec certains modèles qui réfléchissent d’abord (#952, PR #953)
+- **privacy** Correction des cookies et de certains jetons de connexion qui n’étaient pas masqués dans les requêtes collées avant l’envoi au service d’IA (#955, PR #956)
+
+### v2.20.30
+
+**Corrections**
+- **subagents** Correction du nombre de sous-tâches trop bas dans la barre latérale lorsque des membres Swarm attendent des tâches en arrière-plan (PR #948)
+- **subagents** Correction du panneau de sous-agent Codex qui affichait deux fois le même texte après un appel d’outil (#945, PR #946)
+- **requests** Correction du tableau des requêtes qui imposait un défilement horizontal dans les fenêtres étroites (#950)
+- **files** Correction des aperçus CSV qui plaçaient la suite du fichier dans une seule cellule lorsqu’une cellule contient un guillemet (PR #944)
+
+### v2.20.29
+
+**Nouveautés**
+- **plugins** Ajout au répertoire des plugins compagnons de Mobile Web (utiliser Antigravity sur l’ordinateur depuis le navigateur du téléphone) et de ZMemory (mémoire de projet en Markdown) (PR #863, PR #931)
+
+**Corrections**
+- **context** Correction des catégories de contexte manquantes et d’une vitesse parfois figée sur une ancienne requête pour les conversations d’un autre ordinateur (#936)
+- **sidebar** Correction de la carte d’origine d’Antigravity brièvement visible derrière la carte de survol de la barre latérale (#938)
+- **requests** Correction des textes qui se chevauchaient dans le tableau des requêtes dans certaines langues (#939, PR #940)
+- **files** Correction des aperçus CSV qui séparaient mal les colonnes lorsqu’une cellule contient des retours à la ligne (PR #935)
+
+<details>
+<summary>v2.20.28 / v2.20.0</summary>
+
+### v2.20.28
+
+**Nouveautés**
+- **plugins** Ajout de Family Usage au répertoire des plugins compagnons. Il regroupe l’utilisation des appareils d’un groupe familial (PR #925)
+
+**Corrections**
+- **accounts** Correction du changement automatique de compte qui ne faisait rien à la fin du compte à rebours, sans explication, si d’autres conversations étaient en cours. L’attente est désormais indiquée et le changement a lieu ensuite
+- **accounts** Le changement automatique tient compte du quota de 5 heures, du quota hebdomadaire et du forfait, au lieu de choisir un compte presque épuisé pour la semaine parce que son quota de 5 heures est un peu plus élevé
+- **proxy** Correction d’une simple expiration de connexion au proxy qui interrompait la tâche d’un sous-agent. L’étape est désormais relancée automatiquement (#914)
+- **files** Correction de la fenêtre de l’éditeur parfois masquée à l’ouverture d’un fichier dans VS Code ou un autre éditeur sous Windows (#927, PR #932)
+- **wsl** Correction de l’ouverture du dossier contenant un fichier, qui ouvrait toujours Documents sous WSL (#929)
+- **macos** Correction des redémarrages automatiques qui fermaient parfois une fenêtre venant d’être ouverte sous macOS et Linux (#934)
+
+### v2.20.27
+
+**Corrections**
+- **update** Correction des mises à jour intégrées sous Windows qui échouaient et revenaient à l’ancienne version lorsqu’un autre programme utilise le dossier du plugin. Si la mise à jour vers cette version échoue encore, installez-la une fois manuellement (#910)
+- **accounts** Correction du compte qui pouvait ne pas changer automatiquement lorsque le message de quota épuisé n’est pas en anglais
+- **subagents** Correction de la longueur de contexte trop faible affichée pour Kimi K3, GLM-5.4, MiniMax M4 et Qwen4, qui pouvait aussi provoquer une compression trop précoce (#912)
+- **subagents** Correction des modèles de sous-agents d’un plugin compagnon qui ne se chargeaient pas lorsque celui-ci démarre lentement (#909)
+
 ### v2.20.26
 
 **Nouveautés**
@@ -343,9 +399,6 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **updates** Correction du téléchargement des mises à jour via un proxy avec certaines versions de Node.js. Si la mise à jour vers cette version échoue encore, désactivez le proxy et réessayez, ou installez-la manuellement (#886)
 - **proxy** Correction de la connexion via un proxy aux adresses HTTPS saisies sous forme d'adresse IP (#874, PR #876)
 - **subagents** Correction des sous-agents Codex qui affichaient l'utilisation totale d'une exécution comme occupation du contexte, parfois à 100 % (#871)
-
-<details>
-<summary>v2.20.23 / v2.20.0</summary>
 
 ### v2.20.23
 

@@ -268,6 +268,42 @@ test('XLSX validates every compressed entry and inflates each exactly once', t =
   }
 });
 
+test('parseDelimitedBuffer ignores separators on continuation lines of quoted fields', () => {
+  for (const [delimiter, other] of [[';', ','], [',', ';']]) {
+    const parts = ['bolts', 'nuts', 'caps', 'pins', 'clips', 'washers', 'hooks', 'rings'].join(other);
+    const csv = [
+      ['Item', 'Notes', 'Qty'],
+      ['Kit', '"Parts\r\n' + parts + '"', '12'],
+      ['Box', 'Spare', '3']
+    ].map(row => row.join(delimiter)).join('\r\n');
+    const parsed = parseDelimitedBuffer(Buffer.from(csv));
+    assert.equal(parsed.delimiter, delimiter);
+    assert.equal(parsed.totalCols, 3);
+    assert.equal(parsed.rows[1].cells[1].v, 'Parts\r\n' + parts);
+    assert.equal(parsed.rows[1].cells[2].v, '12');
+  }
+});
+
+test('parseDelimitedBuffer keeps a quote inside an unquoted field literal', () => {
+  const csv = 'Item,Size,Qty\r\nMonitor,27" display,2\r\nCable,2m,5\r\n';
+  const parsed = parseDelimitedBuffer(Buffer.from(csv));
+  assert.equal(parsed.delimiter, ',');
+  assert.equal(parsed.totalRows, 3);
+  assert.deepEqual(parsed.rows.map(row => row.cells.map(cell => cell?.v)), [
+    ['Item', 'Size', 'Qty'],
+    ['Monitor', '27" display', '2'],
+    ['Cable', '2m', '5']
+  ]);
+
+  const semicolons = 'Item;Size;Qty\nMonitor;27" display;2\nCable;"2m, black, braided, usb-c, 3a";5\nDesk;Oak;1\n';
+  const parsedSemicolons = parseDelimitedBuffer(Buffer.from(semicolons));
+  assert.equal(parsedSemicolons.delimiter, ';');
+  assert.equal(parsedSemicolons.totalRows, 4);
+  assert.equal(parsedSemicolons.rows[1].cells[1].v, '27" display');
+  assert.equal(parsedSemicolons.rows[2].cells[1].v, '2m, black, braided, usb-c, 3a');
+  assert.equal(parsedSemicolons.rows[3].cells[0].v, 'Desk');
+});
+
 test('parseDelimitedBuffer handles BOM, semicolon delimiter, quoted newlines, and escaping', () => {
   const csv = '\uFEFF"Name";"Notes"\r\n"Alice";"Line 1\n""Quoted"""\r\n"Bob";"123"';
   const parsed = parseDelimitedBuffer(Buffer.from(csv, 'utf8'), { ext: '.csv' });

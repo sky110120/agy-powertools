@@ -198,6 +198,13 @@ sh ./install.sh
 
 Yeniden kurulum kayıtlı ayarları korur ve Antigravity'yi zorla kapatmaz. Görevinizi bitirdikten sonra Antigravity'yi yeniden başlatın; sol kenar çubuğunda **Powertools** görünecektir. macOS'ta özgün uygulamayı açmak gerektiğinde hata ayıklama bayrağıyla bir kez otomatik yeniden başlatma yapar veya Ayarlar'dan `~/Applications/Antigravity (Powertools).app` konumunda doğrudan başlatma uygulaması oluşturabilirsiniz (Dock'a sabitlenirse macOS paket kimliği eşleşmesi nedeniyle özgün imzalı uygulama ayrı bir Dock simgesi olarak açılır; başlatıcıyı istediğiniz zaman **Ayarlar -> Sistem** bölümünden veya Çöp Sepeti'ne taşıyarak kaldırabilirsiniz).
 
+**İlk başlatmada bağlantı kurulamıyor ve Powertools görünmüyorsa** (TUN veya sistem proxy’si yokken): Antigravity çevrimdışıyken eklentileri kapatır. Windows’ta Antigravity’den tamamen çıkın ve PowerShell’de kendi bağlantı noktanızla bu komutu çalıştırın. Ardından Powertools hesap ve ağ ayarlarından yerleşik proxy’yi açın.
+
+```powershell
+$env:HTTP_PROXY = $env:HTTPS_PROXY = 'http://127.0.0.1:7890'
+Start-Process "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe" -ArgumentList '--proxy-server=http://127.0.0.1:7890'
+```
+
 ### Güncelleme ve Kaldırma
 
 - **Uygulama içi güncellemeler**: **Powertools -> Ayarlar -> Hakkında -> Güncellemeleri denetle** yolunu açın ve **Güncellemeyi yükle** seçeneğine tıklayın. Paketler SHA-256 ile doğrulanır ve başlatma başarısız olursa otomatik olarak geri alınır.
@@ -318,6 +325,55 @@ Aşağıdaki uzantılar topluluk yazarları tarafından bağımsız olarak geli�
 
 ## Sürüm Notları
 
+### v2.20.31
+
+**Hata Düzeltmeleri**
+- **ai** Yapay zekâ hizmeti yalnızca akışlı çıktıyı desteklediğinde veya önce düşünen bazı modellerde niyet tahmini ve istem geliştirmenin sonuç vermemesi düzeltildi (#952, PR #953)
+- **privacy** Yapıştırılan isteklerdeki çerezlerin ve bazı oturum belirteçlerinin yapay zekâ hizmetine gönderilmeden önce gizlenmemesi düzeltildi (#955, PR #956)
+
+### v2.20.30
+
+**Hata Düzeltmeleri**
+- **subagents** Swarm üyeleri arka plan görevlerini beklerken kenar çubuğunda alt görev sayısının eksik görünmesi düzeltildi (PR #948)
+- **subagents** Codex alt ajan panelinin araç çağrısından sonra aynı metni iki kez göstermesi düzeltildi (#945, PR #946)
+- **requests** Dar pencerelerde istek tablosunun yatay kaydırma gerektirmesi düzeltildi (#950)
+- **files** Hücrede tırnak işareti olduğunda CSV önizlemesinin dosyanın kalanını tek hücreye koyması düzeltildi (PR #944)
+
+### v2.20.29
+
+**Yeni Özellikler**
+- **plugins** Yardımcı eklenti dizinine Mobile Web (bilgisayardaki Antigravity’yi telefon tarayıcısından kullanma) ve ZMemory (Markdown ile proje belleği) eklendi (PR #863, PR #931)
+
+**Hata Düzeltmeleri**
+- **context** Başka bir bilgisayardaki konuşmada bağlam kategorilerinin görünmemesi ve hızın eski bir istekte kalabilmesi düzeltildi (#936)
+- **sidebar** Kenar çubuğundaki önizleme kartının arkasında Antigravity’nin kendi kartının kısa süre görünmesi düzeltildi (#938)
+- **requests** Bazı dillerde istek tablosundaki metinlerin üst üste binmesi düzeltildi (#939, PR #940)
+- **files** Hücrede satır sonu olduğunda CSV önizlemesinin sütunları yanlış ayırması düzeltildi (PR #935)
+
+<details>
+<summary>v2.20.28 / v2.20.0</summary>
+
+### v2.20.28
+
+**Yeni Özellikler**
+- **plugins** Yardımcı eklenti dizinine Family Usage eklendi. Aile grubundaki cihazların kullanımını bir araya getirir (PR #925)
+
+**Hata Düzeltmeleri**
+- **accounts** Başka konuşmalar çalışırken geri sayım bittiğinde otomatik hesap geçişinin açıklama olmadan yapılmaması düzeltildi. Artık beklediği gösterilir ve konuşmalar bitince geçiş yapılır
+- **accounts** Otomatik geçiş 5 saatlik kotayı, haftalık kotayı ve planı birlikte değerlendirir; 5 saatlik kotası biraz yüksek diye haftalık kotası az olan hesabı seçmez
+- **proxy** Tek bir proxy bağlantı zaman aşımının alt aracı görevini sonlandırması düzeltildi. Adım artık otomatik olarak yeniden denenir (#914)
+- **files** Windows’ta bir dosya VS Code veya başka bir düzenleyicide açılırken pencerenin bazen gizli kalması düzeltildi (#927, PR #932)
+- **wsl** WSL’de bir dosyanın klasörünü açma seçeneğinin her zaman Belgeler klasörünü açması düzeltildi (#929)
+- **macos** macOS ve Linux’ta otomatik yeniden başlatmanın bazen yeni açılan pencereyi kapatması düzeltildi (#934)
+
+### v2.20.27
+
+**Hata Düzeltmeleri**
+- **update** Windows’ta başka bir program eklenti klasörünü kullanırken uygulama içi güncellemenin başarısız olup eski sürüme dönmesi düzeltildi. Bu sürüme güncelleme de başarısız olursa bir kez elle yükleyin (#910)
+- **accounts** Kota bitti mesajı İngilizce olmadığında hesabın bazen otomatik olarak değişmemesi düzeltildi
+- **subagents** Kimi K3, GLM-5.4, MiniMax M4 ve Qwen4 için bağlam uzunluğunun çok küçük gösterilmesi ve konuşmanın erken sıkıştırılabilmesi düzeltildi (#912)
+- **subagents** Yardımcı eklenti yavaş başladığında alt ajan modellerinin yüklenmemesi düzeltildi (#909)
+
 ### v2.20.26
 
 **Yeni Özellikler**
@@ -343,9 +399,6 @@ Aşağıdaki uzantılar topluluk yazarları tarafından bağımsız olarak geli�
 - **updates** Bazı Node.js sürümlerinde güncellemelerin proxy üzerinden indirilememesi düzeltildi. Bu sürüme güncelleme yine başarısız olursa proxy’yi geçici olarak kapatıp yeniden deneyin veya elle kurun (#886)
 - **proxy** IP adresi olarak girilen HTTPS adreslerine proxy üzerinden bağlanılamaması düzeltildi (#874, PR #876)
 - **subagents** Codex alt ajanlarının bir çalıştırmanın toplam kullanımını bağlam kullanımı gibi gösterip yanlışlıkla %100 yazması düzeltildi (#871)
-
-<details>
-<summary>v2.20.23 / v2.20.0</summary>
 
 ### v2.20.23
 

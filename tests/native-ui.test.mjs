@@ -2956,6 +2956,9 @@ test('native-ui auto-switch resets switchingInProgress when relaunching is false
   for (const fn of now1.listeners.get('click') || []) fn();
   await new Promise(r => setImmediate(r));
   assert.equal(switchedCalls.length, 0);
+  const waitingNotice = () => body.children.find(c => c.dataset?.testid === 'agy-autoswitch-waiting' && c.isConnected);
+  assert.equal(banner1.isConnected, false);
+  assert.ok(waitingNotice(), 'the switch must say that it waits for the running conversation');
 
   // 2. Resume after background task ends -> must pass 'claude' (NOT '') to accounts.autoSwitchCandidate!
   runningIds = [];
@@ -2964,6 +2967,7 @@ test('native-ui auto-switch resets switchingInProgress when relaunching is false
   await new Promise(r => setImmediate(r));
   await new Promise(r => setImmediate(r));
   assert.equal(candidateGroupKeys.at(-1), 'claude', 'deferred auto-switch must preserve depletedGroupKey');
+  assert.equal(waitingNotice(), undefined);
 
   // 3. Switch returns unchanged / relaunching: false without manualRestartRequired -> MUST NOT wedge switchingInProgress!
   const banner2 = body.children.find(c => c.dataset?.testid === 'agy-autoswitch-banner' && c.isConnected);
@@ -15784,7 +15788,7 @@ test('Issue #250: autoSwitchQuotaGroup filters both 5% forced verification and d
     p.context.clearInterval = id => intervals.delete(id);
     const findInterval = ms => [...intervals.values()].find(i => i.ms === ms);
     const createElement = p.document.createElement;
-    p.document.createElement = () => Object.assign(createElement(), { style: {} });
+    p.document.createElement = () => Object.assign(createElement(), { style: {}, addEventListener(type, fn) { this['on' + type] = fn; } });
     let execState = { conversationId: 'conv-qgroup', status: 1 };
     let fakeNow = 1_795_700_000_000;
     let curModel = model;
@@ -15862,6 +15866,10 @@ test('Issue #250: autoSwitchQuotaGroup filters both 5% forced verification and d
       countdownRunning: () => Boolean(findInterval(1000)),
       refreshQuotas: () => env.refreshAccountQuotas(),
       setMode: mode => env.change({ autoSwitchQuotaGroup: mode }),
+      setEnabled: value => env.change({ autoSwitchAccount: value }),
+      setRunning: ids => { p.context.__agyNativeAdapter.runningConversationIds = () => ids; },
+      clickCancel: () => p.nodes.findLast(node => node.dataset.testid === 'agy-autoswitch-cancel').onclick(),
+      waiting: () => p.nodes.find(node => node.dataset.testid === 'agy-autoswitch-waiting' && node.isConnected),
       async releaseCandidate() {
         replyToCandidate();
         await flush();
@@ -15947,6 +15955,42 @@ test('Issue #250: autoSwitchQuotaGroup filters both 5% forced verification and d
     autoSwitchQuotaGroup: 'active'
   });
 
+  await t.test('a countdown that ends while another conversation runs shows that the switch is waiting', async () => {
+    const start = async () => {
+      const h = await createHarness({ autoSwitchQuotaGroup: 'any', model: 'Gemini 4 Neon', geminiFrac: 0, claudeFrac: 0.9 });
+      assert.ok(h.banner());
+      h.setRunning(['another-chat']);
+      for (let i = 0; i < 6; i++) h.countdownTick();
+      assert.equal(h.switchCalls.length, 0);
+      assert.equal(h.banner(), undefined);
+      assert.ok(h.waiting());
+      await h.tick(2000);
+      assert.ok(h.waiting(), 'the notice stays while the other conversation runs');
+      return h;
+    };
+    const resumed = await start();
+    resumed.setRunning([]);
+    await resumed.tick(2000);
+    assert.equal(resumed.waiting(), undefined);
+    assert.ok(resumed.banner(), 'a new countdown starts once nothing runs');
+    for (let i = 0; i < 6; i++) resumed.countdownTick();
+    await resumed.flush();
+    assert.equal(resumed.switchCalls.length, 1);
+
+    const canceled = await start();
+    canceled.clickCancel();
+    assert.equal(canceled.waiting(), undefined);
+    canceled.setRunning([]);
+    await canceled.tick(2000);
+    assert.equal(canceled.banner(), undefined);
+    assert.equal(canceled.switchCalls.length, 0);
+
+    const disabled = await start();
+    await disabled.setEnabled(false);
+    await disabled.tick(2000);
+    assert.equal(disabled.waiting(), undefined);
+  });
+
   await t.test('opposite depleted groups cannot bounce accounts with Gemini selected', async () => {
     const model = 'Orchestrator (Gemini 4 Neon High)';
     const accountA = await createHarness({ autoSwitchQuotaGroup: 'active', model, geminiFrac: 0, claudeFrac: 0.8 });
@@ -15976,6 +16020,15 @@ test('Issue #250: autoSwitchQuotaGroup filters both 5% forced verification and d
     await fast.tick(1000, false, { turnStartStepIndex: 4 });
     await fast.tick(1000, false, { turnStartStepIndex: 6, live: { genError: 'You have exhausted your capacity on this model. Resets in 3h.' } });
     assert.equal(fast.candidateCalls.length, 1);
+
+    // The refusal is recognized by its reason code when the message is in another language.
+    const localized = { errorText: '个人限额已达上限。请升级您的订阅以提高限额。', quotaExhausted: true };
+    const chinese = await createHarness({ geminiFrac: 0.4 });
+    await chinese.tick(1000, true, { turnStartStepIndex: 4 });
+    chinese.setQuotas({ gemini: 0.0088 });
+    await chinese.tick(1000, false, { turnStartStepIndex: 4, live: localized });
+    assert.equal(forced(chinese), 1);
+    assert.equal(chinese.candidateCalls.length, 1);
 
     // Low quota without an error, a refusal with plenty of quota, another kind of error, and an old failed turn do not switch.
     for (const [geminiFrac, turns] of [

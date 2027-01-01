@@ -198,6 +198,13 @@ sh ./install.sh
 
 A reinstalação mantém as configurações salvas e não fecha o Antigravity à força. Reinicie o Antigravity ao concluir sua tarefa; **Powertools** aparecerá na barra lateral esquerda. No macOS, abrir o aplicativo original reinicia automaticamente uma vez com a flag de depuração quando necessário, ou você pode criar um aplicativo de inicialização direta em `~/Applications/Antigravity (Powertools).app` nas Configurações (se fixado no Dock, o app original assinado abre como um ícone separado no Dock devido à correspondência de bundle ID do macOS; remova o inicializador quando quiser em **Configurações -> Sistema** ou movendo-o para o Lixo).
 
+**Se o Antigravity não conseguir se conectar na primeira inicialização e o Powertools não aparecer** (sem TUN nem proxy do sistema): o Antigravity desativa os plugins quando está offline. No Windows, feche o Antigravity por completo e execute isto no PowerShell com a sua porta. Depois, ative o proxy integrado nas configurações de conta e rede do Powertools.
+
+```powershell
+$env:HTTP_PROXY = $env:HTTPS_PROXY = 'http://127.0.0.1:7890'
+Start-Process "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe" -ArgumentList '--proxy-server=http://127.0.0.1:7890'
+```
+
 ### Atualizações e desinstalação
 
 - **Atualizações no aplicativo**: Abra **Powertools -> Configurações -> Sobre -> Verificar se há atualizações** e clique em **Instalar atualização**. Os pacotes são verificados com SHA-256 e revertidos automaticamente se a inicialização falhar.
@@ -318,6 +325,55 @@ As extensões abaixo são mantidas e publicadas de forma independente por autore
 
 ## Registro de alterações
 
+### v2.20.31
+
+**Correções**
+- **ai** Corrigidas a previsão de intenção e a melhoria de prompt que não retornavam nada quando o serviço de IA só aceita streaming, ou com alguns modelos que pensam primeiro (#952, PR #953)
+- **privacy** Corrigidos os cookies e alguns tokens de login em solicitações coladas que não eram ocultados antes do envio ao serviço de IA (#955, PR #956)
+
+### v2.20.30
+
+**Correções**
+- **subagents** Corrigido o número de subtarefas abaixo do real na barra lateral enquanto membros do Swarm aguardam tarefas em segundo plano (PR #948)
+- **subagents** Corrigido o painel do subagente Codex que mostrava o mesmo texto duas vezes após uma chamada de ferramenta (#945, PR #946)
+- **requests** Corrigida a tabela de solicitações que exigia rolagem horizontal em janelas estreitas (#950)
+- **files** Corrigida a prévia de CSV que colocava o restante do arquivo em uma única célula quando uma célula contém aspas (PR #944)
+
+### v2.20.29
+
+**Novidades**
+- **plugins** Mobile Web (usar o Antigravity do computador pelo navegador do celular) e ZMemory (memória do projeto em Markdown) adicionados ao diretório de plugins complementares (PR #863, PR #931)
+
+**Correções**
+- **context** Corrigidas as categorias de contexto ausentes e a velocidade que podia ficar em uma solicitação antiga ao ver uma conversa de outro computador (#936)
+- **sidebar** Corrigido o cartão do próprio Antigravity que aparecia por um instante atrás do cartão da barra lateral (#938)
+- **requests** Corrigidos os textos sobrepostos na tabela de solicitações em alguns idiomas (#939, PR #940)
+- **files** Corrigida a prévia de CSV que separava colunas incorretamente quando uma célula tinha quebras de linha (PR #935)
+
+<details>
+<summary>v2.20.28 / v2.20.0</summary>
+
+### v2.20.28
+
+**Novidades**
+- **plugins** Family Usage adicionado ao diretório de plugins complementares. Ele reúne o uso dos dispositivos de um grupo familiar (PR #925)
+
+**Correções**
+- **accounts** Corrigida a troca automática de conta que não acontecia após a contagem, sem explicação, quando outras conversas estavam em execução. Agora ela informa que está aguardando e troca quando elas terminam
+- **accounts** A troca automática considera a cota de 5 horas, a semanal e o plano, em vez de escolher uma conta com pouca cota semanal só porque a de 5 horas é um pouco maior
+- **proxy** Corrigido um único tempo limite de conexão do proxy que encerrava a tarefa de um subagente. Agora a etapa é repetida automaticamente (#914)
+- **files** Corrigida a janela do editor que às vezes ficava oculta no Windows ao abrir um arquivo no VS Code ou em outro editor (#927, PR #932)
+- **wsl** Corrigida a opção de abrir a pasta de um arquivo, que no WSL sempre abria Documentos (#929)
+- **macos** Corrigidas as reinicializações automáticas no macOS e no Linux que às vezes fechavam uma janela recém-aberta (#934)
+
+### v2.20.27
+
+**Correções**
+- **update** Corrigidas as atualizações no aplicativo que falhavam no Windows e voltavam à versão antiga quando outro programa usa a pasta do plugin. Se a atualização para esta versão também falhar, instale-a manualmente uma vez (#910)
+- **accounts** Corrigida a troca automática de conta que às vezes não ocorria quando a mensagem de cota esgotada não está em inglês
+- **subagents** Corrigido o tamanho de contexto pequeno demais do Kimi K3, GLM-5.4, MiniMax M4 e Qwen4, que também podia compactar a conversa cedo demais (#912)
+- **subagents** Corrigida a lista de modelos de subagentes de um plugin complementar que não carregava quando ele demora a iniciar (#909)
+
 ### v2.20.26
 
 **Novidades**
@@ -343,9 +399,6 @@ As extensões abaixo são mantidas e publicadas de forma independente por autore
 - **updates** Correção do download de atualizações por proxy em algumas versões do Node.js. Se a atualização para esta versão ainda falhar, desative o proxy e tente novamente, ou instale manualmente (#886)
 - **proxy** Correção da conexão por proxy com endereços HTTPS informados como endereço IP (#874, PR #876)
 - **subagents** Correção dos subagentes do Codex que exibiam o uso total de uma execução como uso do contexto, podendo mostrar 100% por engano (#871)
-
-<details>
-<summary>v2.20.23 / v2.20.0</summary>
 
 ### v2.20.23
 
